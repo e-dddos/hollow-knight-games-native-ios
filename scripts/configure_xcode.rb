@@ -2,6 +2,7 @@ gem 'xcodeproj', '=1.27.0'
 require 'xcodeproj'
 root = File.expand_path(ARGV.fetch(0))
 bundle_id = ARGV.fetch(1)
+unity_ver, unity_maj, unity_min = ARGV.fetch(2).scan(/\d+/)
 p = Xcodeproj::Project.open(File.join(root, 'Unity-iPhone.xcodeproj'))
 framework = p.targets.find { |t| t.name == 'UnityFramework' }
 app = p.targets.find { |t| t.name == 'Unity-iPhone' }
@@ -28,7 +29,7 @@ p.targets.each do |t|
     b['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
     b['ARCHS'] = 'arm64'
     b['ENABLE_USER_SCRIPT_SANDBOXING'] = 'NO'
-    b['GCC_PREPROCESSOR_DEFINITIONS'] = ['$(inherited)','UNITY_VERSION_VER=6000','UNITY_VERSION_MAJ=0','UNITY_VERSION_MIN=50']
+    b['GCC_PREPROCESSOR_DEFINITIONS'] = ['$(inherited)',"UNITY_VERSION_VER=#{unity_ver}","UNITY_VERSION_MAJ=#{unity_maj}","UNITY_VERSION_MIN=#{unity_min}"]
     b['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++17'
     b['CLANG_CXX_LIBRARY'] = 'libc++'
     b['HEADER_SEARCH_PATHS'] = ['$(inherited)','$(SRCROOT)/Classes','$(SRCROOT)/Classes/Unity','$(SRCROOT)/Libraries','$(SRCROOT)/Il2CppOutput','$(SRCROOT)/../IL2CPP/libil2cpp','$(SRCROOT)/../IL2CPP/libil2cpp/pch']
@@ -62,6 +63,8 @@ framework.source_build_phase.add_file_reference(reg) unless framework.source_bui
     ref = p.files.find { |f| f.path == path } || p.main_group.new_file(path, 'SOURCE_ROOT')
     build = framework.source_build_phase.files.find { |f| f.file_ref == ref } || framework.source_build_phase.add_file_reference(ref)
     build.settings = {'COMPILER_FLAGS' => '-fobjc-arc'} if ['NativeLaunch.mm', 'NativeHaptics.mm', 'NativeMouse.mm', 'NativeControllerInput.mm', 'NativeTouchControls.mm'].include?(name)
+    # Core Haptics reports a stopped engine by throwing; the template disables ObjC exceptions.
+    build.settings = {'COMPILER_FLAGS' => '-fobjc-arc -fobjc-exceptions'} if name == 'NativeHaptics.mm'
   end
 end
 %w[NativeIcons.xcassets Settings.bundle].each do |path|

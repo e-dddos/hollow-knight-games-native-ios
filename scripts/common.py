@@ -4,7 +4,7 @@ import json
 import subprocess
 
 REPO = Path(__file__).resolve().parents[1]
-UNITY_VERSION = '6000.0.50f1'
+UNITY_VERSION = '6000.0.61f1'
 PACK_ID = 'silksong-ios-resources-v1'
 PACK_FOLDER = 'SilksongResources-v1'
 RESOURCE_REVISION = 2

@@ -1,4 +1,4 @@
-# Silksong iPadOS
+# Silksong iOS
 
 An unofficial iOS build tool for *Hollow Knight: Silksong*.
 
@@ -45,7 +45,7 @@ Do not sell or pay for IPA packages, paid groups, testing access, or similar off
 | --- | --- |
 | Hollow Knight: Silksong | Purchase on Steam and download the macOS version |
 | Python 3.12 | Install using your preferred method |
-| Unity 6000.0.50f1 | Install the Editor and iOS Build Support through Unity Hub |
+| Unity 6000.0.61f1 | Install the Editor and iOS Build Support through Unity Hub |
 | Xcode | Open it once after installation to finish installing its components |
 | Unity Input System 1.14.2 | Install through Unity Package Manager, or download the [official package](https://download.packages.unity.com/com.unity.inputsystem/-/com.unity.inputsystem-1.14.2.tgz) |
 | UnityPy, astc-encoder-py, texture2ddecoder, Pillow, etc. | `python3 -m pip install -r requirements.txt` |
@@ -57,34 +57,24 @@ The repository's code is licensed under [MIT](LICENSE).
 
 Complete the following steps on a **Mac with Apple Silicon or Intel**. Building on Intel takes longer.
 
-Use the Steam macOS release **1.0.30000** and Unity **6000.0.50f1**.
+Use the Steam macOS release **1.1.33339** and Unity **6000.0.61f1**. Other game versions need a matching Unity version and may need changes to the build scripts.
 
 ### Get the Game Files
 
-Open Steam and sign in to an account that owns the game. Open the Steam console from Terminal:
-
-```sh
-open 'steam://open/console'
-```
-
-Then run this in the Steam console:
+Install the game through Steam on your Mac. The app is usually saved to:
 
 ```text
-download_depot 1030300 1030302 4136280015582261500
+~/Library/Application Support/Steam/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong.app
 ```
 
-Wait for the console to report that the download has finished. The app is usually saved to:
+Check the version under `CFBundleShortVersionString` in `Contents/Info.plist`. If Steam has already updated the game past 1.1.33339, download that release from the Steam console (`open 'steam://open/console'`) with `download_depot 1030300 1030302 <manifest>`, using the manifest ID that SteamDB lists for 1.1.33339 in depot 1030302.
 
-```text
-~/Library/Application Support/Steam/steamapps/content/app_1030300/depot_1030302/Hollow Knight Silksong.app
-```
-
-Keep the entire `.app` directory, not just its Data folder.
+Copy the entire `.app` directory, not just its Data folder, to a location Steam does not update, such as `$HOME/SilksongBuild/game-1.1.33339/`. Converted resources only match the exact game files they were made from, so a Steam update during a build breaks them.
 
 ### Prepare the Tools
 
 1. Install Python 3.12.
-2. Install Unity 6000.0.50f1 for your Mac's processor (Apple Silicon or Intel) through Unity Hub, with iOS Build Support selected.
+2. Install Unity 6000.0.61f1 for your Mac's processor (Apple Silicon or Intel) through Unity Hub, with iOS Build Support selected.
 3. Install and open Xcode to finish installing its components. The native build was tested with Xcode 26.6.
 4. Install the Ruby dependency in Terminal: `gem install xcodeproj -v 1.27.0 --no-document --user-install`.
 
@@ -113,11 +103,11 @@ Run the remaining commands in the same Terminal session.
 
 ### Convert Resources and Generate the Project
 
-These commands use the default Steam and Unity Hub paths. Adjust them to match your installation:
+These commands use the game copy from above and the default Unity Hub path. Adjust them to match your installation:
 
 ```sh
-gameData="$HOME/Library/Application Support/Steam/steamapps/content/app_1030300/depot_1030302/Hollow Knight Silksong.app/Contents/Resources/Data"
-unityData='/Applications/Unity/Hub/Editor/6000.0.50f1/Unity.app/Contents'
+gameData="$buildRoot/game-1.1.33339/Hollow Knight Silksong.app/Contents/Resources/Data"
+unityData='/Applications/Unity/Hub/Editor/6000.0.61f1/Unity.app/Contents'
 inputSystem="$buildRoot/input-system-1.14.2/package"
 resourceOutput="$buildRoot/resources"
 nativeOutput="$buildRoot/native"
@@ -130,7 +120,7 @@ If resource conversion is interrupted, run the same command to resume. Add `--re
 
 `prepare` requires an output directory that does not already exist. Choose a new `nativeOutput` path when regenerating the project.
 
-The default version is 0.8.3, build 40. Change these with `--version` and `--build-number`. Keep the same `--bundle-id` when updating an existing installation.
+The default version is 0.9.0, build 41. Change these with `--version` and `--build-number`. Keep the same `--bundle-id` when updating an existing installation.
 
 ### Build the IPA
 
@@ -143,7 +133,7 @@ python3 build.py native --work "$nativeOutput"
 The IPA and logs are under `$buildRoot`:
 
 ```text
-native/output/SilksongNative-0.8.3-unsigned.ipa
+native/output/SilksongNative-0.9.0-unsigned.ipa
 native/logs/
 ```
 
@@ -162,7 +152,7 @@ Free account signatures usually last 7 days. You can sign the app again or set u
 
 ### Import Resources
 
-Resource conversion creates `$resourceOutput/SilksongResources-v1`, containing scenes, textures, music, sound effects, animations, fonts, UI, and other data. The folder is about 2.59 GB. Copy it directly, or package it as a ZIP of about 2.35 GB:
+Resource conversion creates `$resourceOutput/SilksongResources-v1`, containing scenes, textures, music, sound effects, animations, fonts, UI, and other data. The folder is about 2.84 GB. Copy it directly, or package it as a slightly smaller ZIP:
 
 ```sh
 python3 build.py resource-zip --resources "$resourceOutput" --output "$buildRoot/SilksongResources-v1.zip"
@@ -213,7 +203,7 @@ Close the game completely from the app switcher before backing up or replacing s
 
 ### Update the App
 
-Install the new IPA over the existing app using the same signing account and bundle identifier to keep your saves and resources. Resources usually do not need to be imported again.
+Install the new IPA over the existing app using the same signing account and bundle identifier to keep your saves and resources. Resources usually do not need to be imported again, except when the build moves to a new game version: then convert resources from the new game files and replace the `SilksongResources-v1` folder.
 
 Changing the signing account or bundle identifier may prevent an update from replacing the existing app. Back up your saves and resources first, then transfer them manually if a fresh installation is needed.
 
@@ -221,12 +211,12 @@ Changing the signing account or bundle identifier may prevent an update from rep
 
 ## Support and Testing
 
-Current release: **0.8.3 / build 40 test version**.
+Current release: **0.9.0 / build 41 test version**.
 
 | Item | Current scope |
 | --- | --- |
-| Game files | Steam macOS release 1.0.30000 |
-| Build environment | Apple Silicon or Intel Mac, Unity 6000.0.50f1, Python 3.12, Xcode |
+| Game files | Steam macOS release 1.1.33339 |
+| Build environment | Apple Silicon or Intel Mac, Unity 6000.0.61f1, Python 3.12, Xcode |
 | System requirements | Minimum build target: iOS / iPadOS 15.0 |
 | Tested devices | iPad Pro 11-inch (2021, M1); iPad Pro 12.9-inch (3rd generation, A12X) |
 | iPadOS 16 testing | iPad with M2 and 8 GB RAM; reported working with an IPA rebuilt from [PR #1](https://github.com/Souls-R/silksong-ipados/pull/1) |
@@ -237,10 +227,12 @@ Before using a mouse, turn off **Settings → Accessibility → Touch → Assist
 
 ## Release Notes
 
-### Unreleased
+### 0.9.0
 
 - Added on-screen touch controls, ported from hollow-games-ios-builder, with Menu/Play modes and a layout editor.
 - Added support for building on Intel Macs.
+- Updated for game release 1.1.33339 (built with Unity 6000.0.61f1). Resource packs from 1.0.30000 are not compatible; convert resources again and replace `SilksongResources-v1`.
+- Fixed a crash when a controller's haptics engine stopped while rumble was being changed.
 
 ### 0.8.3
 

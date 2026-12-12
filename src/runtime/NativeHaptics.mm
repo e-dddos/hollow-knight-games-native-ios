@@ -16,9 +16,24 @@
 @end
 
 @implementation NativeMotor
+// Core Haptics throws, instead of returning an error, when a player is used
+// after its engine stopped. The stopped handler reaches the main thread
+// asynchronously, so a game command can still land in that window.
+- (void)reset
+{
+    self.player = nil;
+    self.engineStarted = NO;
+    self.playing = NO;
+    self.intensity = 0;
+}
 - (BOOL)setSpeed:(float)speed
 {
     if (speed == 0) { [self stop]; return YES; }
+    @try { return [self apply:speed]; }
+    @catch (NSException* exception) { [self reset]; return NO; }
+}
+- (BOOL)apply:(float)speed
+{
     if (self.playing && self.engineStarted && self.intensity == speed) return YES;
     NSError* error = nil;
     if (!self.engineStarted) {
@@ -45,7 +60,8 @@
 }
 - (void)stop
 {
-    if (self.playing) [self.player stopAtTime:CHHapticTimeImmediate error:nil];
+    @try { if (self.playing) [self.player stopAtTime:CHHapticTimeImmediate error:nil]; }
+    @catch (NSException* exception) { [self reset]; }
     self.playing = NO;
     self.intensity = 0;
 }

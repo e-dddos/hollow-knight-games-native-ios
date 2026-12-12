@@ -65,7 +65,7 @@ def build_native(args):
     run(['ruby', '-e', "gem 'xcodeproj', '=1.27.0'; require 'xcodeproj'"], logs / 'ruby-check.log')
     # Catch project/localization configuration errors before the long C++ build.
     # The second pass below also links the static libraries once they exist.
-    run(['ruby', REPO / 'scripts/configure_xcode.rb', project, manifest['bundle_id']],
+    run(['ruby', REPO / 'scripts/configure_xcode.rb', project, manifest['bundle_id'], UNITY_VERSION],
         logs / 'configure-xcode-preflight.log')
     run(['xcodebuild', '-list', '-project', project / 'Unity-iPhone.xcodeproj'],
         logs / 'xcode-project-preflight.log', cwd=work)
@@ -97,7 +97,7 @@ def build_native(args):
         shutil.copyfile(output / name, project / 'Libraries' / name)
     run([sys.executable, REPO / 'scripts/register_modules.py', '--project', project, '--logs', logs],
         logs / 'register-modules.log')
-    run(['ruby', REPO / 'scripts/configure_xcode.rb', project, manifest['bundle_id']],
+    run(['ruby', REPO / 'scripts/configure_xcode.rb', project, manifest['bundle_id'], UNITY_VERSION],
         logs / 'configure-xcode.log')
     run(['xcodebuild', '-project', project / 'Unity-iPhone.xcodeproj', '-scheme', 'Unity-iPhone',
          '-configuration', 'Release', '-sdk', 'iphoneos', '-destination', 'generic/platform=iOS',

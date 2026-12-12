@@ -16,11 +16,11 @@ from UnityPy.streams import EndianBinaryReader
 import astc_encoder as astc
 import texture2ddecoder
 from PIL import Image, ImageChops
-from .common import RESOURCE_REVISION
+from .common import RESOURCE_REVISION, UNITY_VERSION
 
 warnings.simplefilter('ignore')
-UnityPy.config.FALLBACK_UNITY_VERSION = '6000.0.50f1'
-POLICY = dict(revision=RESOURCE_REVISION, unity='6000.0.50f1', platform=9, block=4,
+UnityPy.config.FALLBACK_UNITY_VERSION = UNITY_VERSION
+POLICY = dict(revision=RESOURCE_REVISION, unity=UNITY_VERSION, platform=9, block=4,
               quality=10, min_pixels=4096, premultiplied_psnr_min=32,
               alpha_psnr_min=36, alpha_p99_max=20,
               UnityPy=importlib.metadata.version('UnityPy'),
