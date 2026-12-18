@@ -37,6 +37,14 @@ public sealed class NativeMemoryMonitor : MonoBehaviour
         Log("monitor started; " + Snapshot());
     }
 
+    // Sent by the touch controls' Options panel through UnitySendMessage.
+    void SetPerformanceOverlay(string value)
+    {
+        var overlay = GetComponent<NativePerformanceOverlay>();
+        if (value == "1" && !overlay) gameObject.AddComponent<NativePerformanceOverlay>();
+        else if (value != "1" && overlay) Destroy(overlay);
+    }
+
     void OnDestroy()
     {
         Application.lowMemory -= LowMemory;
@@ -95,8 +103,9 @@ public sealed class NativeMemoryMonitor : MonoBehaviour
     static void Log(string message) { Debug.Log("NATIVE_MEMORY: " + message); }
 }
 
-// Created only when the Performance Overlay setting is on. Frame rate and
-// memory (footprint / limit) in the top-right corner, refreshed twice a second.
+// Exists only while the overlay is on, set in Settings or the touch controls'
+// Options panel. Frame rate and memory (footprint / limit) in the top-right
+// corner, refreshed twice a second.
 public sealed class NativePerformanceOverlay : MonoBehaviour
 {
     GUIStyle style;

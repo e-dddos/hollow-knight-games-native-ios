@@ -178,7 +178,7 @@ After installation, open Hollow Knight: Silksong in iPadOS Settings (under Apps 
 - Show Notice: show the notice every time the game starts.
 - Check Resources on Next Launch: use after importing new resources or when troubleshooting.
 - Diagnostic Logs: write resource loading and other logs to a file.
-- Performance Overlay: show the frame rate and memory use in the top-right corner. Memory is shown as used / limit; iOS closes the game when it reaches the limit.
+- Performance Overlay: show the frame rate and memory use in the top-right corner. Memory is shown as used / limit; iOS closes the game when it reaches the limit. It can also be switched in the touch controls' Options panel, where it takes effect immediately.
 - Show Startup Details: display diagnostic text on screen.
 
 The notice is shown by default. Set “On Next Launch” to “Go Straight to Game” on the notice page to skip it. Logs and the performance overlay are off by default.
@@ -189,7 +189,7 @@ If a build fails, check the logs in the output directory. If a patch target does
 
 ### Touch Controls
 
-The on-screen controls appear once the game starts. Tap the Options button at the top to switch between Menu and Play controls, choose a right-hand, left-hand, or compact layout, hide the controls when using a controller, or customize the position, size, and opacity of each button.
+The on-screen controls appear once the game starts. Tap the Options button at the top to switch between Menu and Play controls, choose a right-hand, left-hand, or compact layout, hide the controls when using a controller, customize the position, size, and opacity of each button, or turn the performance overlay on or off.
 
 The buttons press the game's default keyboard keys, so keep the default keyboard bindings in the game's settings. The button artwork in `src/touch/` comes from [hollow-games-ios-builder](https://github.com/huzaifahshahid71-ops/hollow-games-ios-builder) and is not covered by the MIT license; see `src/touch/CONTROL-ARTWORK-NOTICE.md`.
 
@@ -230,7 +230,7 @@ Before using a mouse, turn off **Settings → Accessibility → Touch → Assist
 ### Unreleased
 
 - Fixed black screens instead of cutscenes (such as Bellway travel). Since game release 1.1.33339 the cutscenes are separate video files instead of resource bundles; they are now included in the app, which makes the IPA about 225 MB larger. The resource pack is unchanged.
-- The Performance Overlay now shows only frame rate and memory use (used / limit), replacing the Metal HUD's frame time, GPU time and graph.
+- The Performance Overlay now shows only frame rate and memory use (used / limit), replacing the Metal HUD's frame time, GPU time and graph. It can be switched in the touch controls' Options panel without restarting.
 - Unused assets are unloaded when iOS warns about low memory, in addition to the game's own cleanup on scene changes.
 - Diagnostic Logs record memory use at scene changes, every 10 seconds, and at each new high.
 

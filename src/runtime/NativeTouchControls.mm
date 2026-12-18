@@ -6,6 +6,7 @@
 #include "NativeTouchState.h"
 
 extern "C" UIView* UnityGetGLView();
+extern "C" void UnitySendMessage(const char* obj, const char* method, const char* msg);
 
 static NativeTouchKeys TouchKeys;
 
@@ -283,6 +284,13 @@ static UIImage* TouchIcon(NSString* name)
         case 101: self.layoutMode = ((UISegmentedControl*)control).selectedSegmentIndex; break;
         case 102: self.gameplay = ((UISegmentedControl*)control).selectedSegmentIndex == 1; break;
         case 103: self.hideOptions = ((UISwitch*)control).on; break;
+        case 104: {
+            // Same key as the system Settings switch, which also decides it at launch.
+            BOOL on = ((UISwitch*)control).on;
+            [NSUserDefaults.standardUserDefaults setBool:on forKey:@"NativeMetalHUD"];
+            UnitySendMessage("NativeCompatibilityBoundary", "SetPerformanceOverlay", on ? "1" : "0");
+            break;
+        }
     }
     [self saveSettings];
 }
@@ -331,7 +339,7 @@ static UIImage* TouchIcon(NSString* name)
         [stack.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-16],
         [stack.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-40]]];
     [self addLabel:@"Silksong • Touch Controls" stack:stack];
-    NSArray* labels = @[@"Input", @"Button layout", @"Controls", @"Hide Options button"];
+    NSArray* labels = @[@"Input", @"Button layout", @"Controls", @"Hide Options button", @"Performance overlay (FPS and memory)"];
     NSArray* segments = @[@[@"Touch + controller", @"Controller only"], @[@"Right hand", @"Left hand", @"Compact"], @[@"Menu", @"Play"]];
     NSArray* selected = @[@(self.inputMode), @(self.layoutMode), @(self.gameplay ? 1 : 0)];
     for (NSInteger i = 0; i < (NSInteger)labels.count; i++) {
@@ -344,7 +352,7 @@ static UIImage* TouchIcon(NSString* name)
             control = choice;
         } else {
             UISwitch* toggle = [UISwitch new];
-            toggle.on = self.hideOptions;
+            toggle.on = i == 3 ? self.hideOptions : [NSUserDefaults.standardUserDefaults boolForKey:@"NativeMetalHUD"];
             control = toggle;
         }
         control.tag = 100 + i;
