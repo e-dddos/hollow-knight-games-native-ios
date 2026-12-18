@@ -56,7 +56,7 @@ The repository's code is licensed under [MIT](LICENSE).
 
 Complete the following steps on a **Mac with Apple Silicon or Intel**. Building on Intel takes longer.
 
-Use the Steam macOS release **1.1.33339** and Unity **6000.0.61f1**. Other game versions need a matching Unity version and may need changes to the build scripts.
+Use the Steam macOS release **1.1.33404** and Unity **6000.0.61f1**. Other game versions need a matching Unity version and may need changes to the build scripts.
 
 ### Get the Game Files
 
@@ -66,9 +66,9 @@ Install the game through Steam on your Mac. The app is usually saved to:
 ~/Library/Application Support/Steam/steamapps/common/Hollow Knight Silksong/Hollow Knight Silksong.app
 ```
 
-Check the version under `CFBundleShortVersionString` in `Contents/Info.plist`. If Steam has already updated the game past 1.1.33339, download that release from the Steam console (`open 'steam://open/console'`) with `download_depot 1030300 1030302 <manifest>`, using the manifest ID that SteamDB lists for 1.1.33339 in depot 1030302.
+Check the version under `CFBundleShortVersionString` in `Contents/Info.plist`. If Steam has already updated the game past 1.1.33404, download that release from the Steam console (`open 'steam://open/console'`) with `download_depot 1030300 1030302 <manifest>`, using the manifest ID that SteamDB lists for 1.1.33404 in depot 1030302.
 
-Copy the entire `.app` directory, not just its Data folder, to a location Steam does not update, such as `$HOME/SilksongBuild/game-1.1.33339/`. Converted resources only match the exact game files they were made from, so a Steam update during a build breaks them.
+Copy the entire `.app` directory, not just its Data folder, to a location Steam does not update, such as `$HOME/SilksongBuild/game-1.1.33404/`. Converted resources only match the exact game files they were made from, so a Steam update during a build breaks them.
 
 ### Prepare the Tools
 
@@ -105,7 +105,7 @@ Run the remaining commands in the same Terminal session.
 These commands use the game copy from above and the default Unity Hub path. Adjust them to match your installation:
 
 ```sh
-gameData="$buildRoot/game-1.1.33339/Hollow Knight Silksong.app/Contents/Resources/Data"
+gameData="$buildRoot/game-1.1.33404/Hollow Knight Silksong.app/Contents/Resources/Data"
 unityData='/Applications/Unity/Hub/Editor/6000.0.61f1/Unity.app/Contents'
 inputSystem="$buildRoot/input-system-1.14.2/package"
 resourceOutput="$buildRoot/resources"
@@ -119,7 +119,7 @@ If resource conversion is interrupted, run the same command to resume. Add `--re
 
 `prepare` requires an output directory that does not already exist. Choose a new `nativeOutput` path when regenerating the project.
 
-The default version is 0.9.0, build 41. Change these with `--version` and `--build-number`. Keep the same `--bundle-id` when updating an existing installation.
+The default version is 1.0.0, build 42. Change these with `--version` and `--build-number`. Keep the same `--bundle-id` when updating an existing installation.
 
 ### Build the IPA
 
@@ -132,7 +132,7 @@ python3 build.py native --work "$nativeOutput"
 The IPA and logs are under `$buildRoot`:
 
 ```text
-native/output/SilksongNative-0.9.0-unsigned.ipa
+native/output/SilksongNative-1.0.0-unsigned.ipa
 native/logs/
 ```
 
@@ -210,11 +210,11 @@ Changing the signing account or bundle identifier may prevent an update from rep
 
 ## Support and Testing
 
-Current release: **0.9.0 / build 41 test version**.
+Current release: **1.0.0 / build 42 test version**.
 
 | Item | Current scope |
 | --- | --- |
-| Game files | Steam macOS release 1.1.33339 |
+| Game files | Steam macOS release 1.1.33404 |
 | Build environment | Apple Silicon or Intel Mac, Unity 6000.0.61f1, Python 3.12, Xcode |
 | System requirements | Minimum build target: iOS / iPadOS 15.0 |
 | Tested devices | iPad Pro 11-inch (2021, M1); iPad Pro 12.9-inch (3rd generation, A12X) |
@@ -226,9 +226,10 @@ Before using a mouse, turn off **Settings → Accessibility → Touch → Assist
 
 ## Release Notes
 
-### Unreleased
+### 1.0.0
 
-- Fixed black screens instead of cutscenes (such as Bellway travel). Since game release 1.1.33339 the cutscenes are separate video files instead of resource bundles; they are now included in the app, which makes the IPA about 225 MB larger. The resource pack is unchanged.
+- Updated for game patch 1.1.33404. Resource packs from 1.1.33339 are not compatible; convert resources again and replace `SilksongResources-v1`.
+- Fixed black screens instead of cutscenes (such as Bellway travel). Since game release 1.1.33339 the cutscenes are separate video files instead of resource bundles; they are now included in the app rather than the resource pack, which makes the IPA about 225 MB larger.
 - The Performance Overlay now shows only frame rate and memory use (used / limit), replacing the Metal HUD's frame time, GPU time and graph. It can be switched in the touch controls' Options panel without restarting.
 - Unused assets are unloaded when iOS warns about low memory, in addition to the game's own cleanup on scene changes.
 - Diagnostic Logs record memory use at scene changes, every 10 seconds, and at each new high.
