@@ -102,7 +102,6 @@ public static class NativePreferences
     public static void Hide() {}
     public static void ConsumeRecheck() {}
 }
-public class NativeAnimatorCompatibility { public static void Install() {} }
 public class NativeAutoPause {}
 public class NativeDisplaySettings {}
 public class NativeMemoryMonitor {}

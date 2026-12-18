@@ -44,7 +44,6 @@ public sealed class NativeBootstrap : MonoBehaviour
         acceptedPath = Path.Combine(Application.temporaryCachePath, "native-resource-accepted.txt");
         try { File.WriteAllText(logPath, "Native compatibility startup\n"); } catch { }
         Application.logMessageReceived += Log;
-        NativeAnimatorCompatibility.Install();
         if (NativePreferences.ResourceLogs || NativePreferences.StartupDetails)
         {
             SceneManager.sceneLoaded += SceneLoaded;
@@ -124,7 +123,6 @@ public sealed class NativeBootstrap : MonoBehaviour
         instance = host.AddComponent<NativeBootstrap>();
         host.AddComponent<NativeAutoPause>();
         host.AddComponent<NativeDisplaySettings>();
-        host.AddComponent<NativeAnimatorCompatibility>();
         host.AddComponent<NativeMemoryMonitor>();
         if (NativePreferences.PerformanceOverlay) host.AddComponent<NativePerformanceOverlay>();
         if (NativePreferences.StartupDetails) host.AddComponent<NativeDiagnosticOverlay>();
@@ -299,8 +297,7 @@ public sealed class NativeBootstrap : MonoBehaviour
     static void Log(string message, string trace, LogType type)
     {
         bool error = type == LogType.Error || type == LogType.Exception || type == LogType.Assert;
-        bool repairFailure = type == LogType.Warning && message.StartsWith("NATIVE_ANIMATOR:", StringComparison.Ordinal);
-        if (!error && !repairFailure && !NativePreferences.Diagnostics) return;
+        if (!error && !NativePreferences.Diagnostics) return;
         if (NativePreferences.StartupDetails) NativeDiagnosticOverlay.Add(message);
         if (logBytes >= 4 * 1024 * 1024) return;
         string line = type + ": " + message + "\n" + (error ? trace + "\n" : "");

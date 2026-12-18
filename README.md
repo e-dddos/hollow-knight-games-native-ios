@@ -28,7 +28,6 @@ Run any command with `--help` to see its options.
 - On-screen touch controls with a layout editor.
 - iOS controller, external keyboard, and mouse support.
 - Original graphics and frame rate settings, with support for the iPad's aspect ratio.
-- General Animator binding fixes for animation issues.
 - Logging and performance overlay options in system Settings.
 
 [Saves and App Updates](#saves-and-app-updates) · [Support and Testing](#support-and-testing)
@@ -233,6 +232,7 @@ Before using a mouse, turn off **Settings → Accessibility → Touch → Assist
 - The Performance Overlay now shows only frame rate and memory use (used / limit), replacing the Metal HUD's frame time, GPU time and graph. It can be switched in the touch controls' Options panel without restarting.
 - Unused assets are unloaded when iOS warns about low memory, in addition to the game's own cleanup on scene changes.
 - Diagnostic Logs record memory use at scene changes, every 10 seconds, and at each new high.
+- Removed the global Animator rebinding workaround, which is no longer needed with Unity 6000.0.61f1 (as upstream did in their 0.9.0).
 
 ### 0.9.0
 
