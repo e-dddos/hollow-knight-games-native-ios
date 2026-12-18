@@ -94,7 +94,7 @@ namespace Newtonsoft.Json
 }
 public static class NativePreferences
 {
-    public static bool ResourceLogs, StartupDetails, Diagnostics, RecheckResources;
+    public static bool ResourceLogs, StartupDetails, Diagnostics, RecheckResources, PerformanceOverlay;
     public static bool ShowNotice = true;
     public static void Initialize() {}
     public static void Show(int state, string error = null) {}
@@ -105,6 +105,8 @@ public static class NativePreferences
 public class NativeAnimatorCompatibility { public static void Install() {} }
 public class NativeAutoPause {}
 public class NativeDisplaySettings {}
+public class NativeMemoryMonitor {}
+public class NativePerformanceOverlay {}
 public static class NativeInputCompatibility { public static void Install() {} }
 public class Platform { public static Platform Current = new Platform(); }
 public class AddressablesLoadScene { public UnityEngine.GameObject gameObject; }

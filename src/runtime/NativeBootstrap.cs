@@ -125,6 +125,8 @@ public sealed class NativeBootstrap : MonoBehaviour
         host.AddComponent<NativeAutoPause>();
         host.AddComponent<NativeDisplaySettings>();
         host.AddComponent<NativeAnimatorCompatibility>();
+        host.AddComponent<NativeMemoryMonitor>();
+        if (NativePreferences.PerformanceOverlay) host.AddComponent<NativePerformanceOverlay>();
         if (NativePreferences.StartupDetails) host.AddComponent<NativeDiagnosticOverlay>();
         if (NativePreferences.ResourceLogs) host.AddComponent<NativePerformanceSampler>();
     }

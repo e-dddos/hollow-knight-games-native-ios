@@ -266,7 +266,8 @@ extern "C" int NativeSettings_Flags()
     NSUserDefaults* settings = NSUserDefaults.standardUserDefaults;
     int flags = [settings boolForKey:@"NativeDiagnosticLogs"] ? 3 : 0;
     int bit = 4;
-    for (NSString* key in @[@"NativeStartupDetails", @"NativeShowNotice", @"NativeRecheckResources"]) {
+    // NativeMetalHUD keeps its original key; it now selects the in-game performance overlay.
+    for (NSString* key in @[@"NativeStartupDetails", @"NativeShowNotice", @"NativeRecheckResources", @"NativeMetalHUD"]) {
         if ([settings boolForKey:key]) flags |= bit;
         bit <<= 1;
     }

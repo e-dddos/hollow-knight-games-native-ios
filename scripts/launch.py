@@ -118,8 +118,7 @@ def configure(project, game, diagnostics=False, metal_hud=False):
         labels = {key: value for key, value in values.items() if key.startswith(('setting', 'section'))}
         labels['diagnosticsHelp'] = values['settingLogsHelp']
         (localized / 'Root.strings').write_text(strings_file(labels), encoding='utf-8')
-    # Defaults must be registered before loading Unity/Metal. Environment value
-    # follows the persisted user choice, including turning a build default off.
+    # Defaults must be registered before Unity reads the settings.
     main = project / 'MainApp/main.mm'
     source = main.read_text(encoding='utf-8')
     entry = '        id ufw = UnityFrameworkLoad();'
@@ -133,13 +132,8 @@ def configure(project, game, diagnostics=False, metal_hud=False):
         for (NSDictionary* item in definition[@"PreferenceSpecifiers"])
             if (item[@"Key"] && item[@"DefaultValue"]) defaults[item[@"Key"]] = item[@"DefaultValue"];
         [prefs registerDefaults:defaults];
-        setenv("MTL_HUD_ENABLED", [prefs boolForKey:@"NativeMetalHUD"] ? "1" : "0", 1);
-        setenv("MTL_HUD_ALIGNMENT", "bottomright", 1);
-        setenv("MTL_HUD_SCALE", "0.20", 1);
-        setenv("MTL_HUD_ELEMENTS", "fps,frameinterval,gputime,frameintervalgraph", 1);
-        setenv("MTL_HUD_LOGGING_ENABLED", "0", 1);
 '''
-    main.write_text('#include <stdlib.h>\n' + source.replace(entry, startup + entry), encoding='utf-8')
+    main.write_text(source.replace(entry, startup + entry), encoding='utf-8')
     info_path = project / 'Info.plist'
     info = plistlib.loads(info_path.read_bytes())
     info.update(CFBundleDisplayName=strings['en']['appName'], CFBundleName=strings['en']['appName'],

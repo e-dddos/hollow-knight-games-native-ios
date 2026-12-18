@@ -57,7 +57,7 @@ app.resources_build_phase.add_file_reference(data) unless app.resources_build_ph
 end
 reg = p.files.find { |f| f.path == 'Libraries/RegisterModules.cpp' } || p.main_group.new_file('Libraries/RegisterModules.cpp', 'SOURCE_ROOT')
 framework.source_build_phase.add_file_reference(reg) unless framework.source_build_phase.files_references.include?(reg)
-%w[NativeKeyboard.mm NativeMouse.mm NativeControllerInput.mm NativeLaunch.mm NativeHaptics.mm NativeTouchControls.mm].each do |name|
+%w[NativeKeyboard.mm NativeMouse.mm NativeControllerInput.mm NativeLaunch.mm NativeHaptics.mm NativeTouchControls.mm NativeMemory.mm].each do |name|
   if File.exist?(File.join(root, 'Libraries', name))
     path = 'Libraries/' + name
     ref = p.files.find { |f| f.path == path } || p.main_group.new_file(path, 'SOURCE_ROOT')

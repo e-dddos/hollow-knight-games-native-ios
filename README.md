@@ -29,7 +29,7 @@ Run any command with `--help` to see its options.
 - iOS controller, external keyboard, and mouse support.
 - Original graphics and frame rate settings, with support for the iPad's aspect ratio.
 - General Animator binding fixes for animation issues.
-- Logging and Metal performance overlay options in system Settings.
+- Logging and performance overlay options in system Settings.
 
 [Saves and App Updates](#saves-and-app-updates) · [Support and Testing](#support-and-testing)
 
@@ -178,12 +178,12 @@ After installation, open Hollow Knight: Silksong in iPadOS Settings (under Apps 
 - Show Notice: show the notice every time the game starts.
 - Check Resources on Next Launch: use after importing new resources or when troubleshooting.
 - Diagnostic Logs: write resource loading and other logs to a file.
-- Performance Overlay: show frame rate, frame time, and GPU time.
+- Performance Overlay: show the frame rate and memory use in the top-right corner. Memory is shown as used / limit; iOS closes the game when it reaches the limit.
 - Show Startup Details: display diagnostic text on screen.
 
 The notice is shown by default. Set “On Next Launch” to “Go Straight to Game” on the notice page to skip it. Logs and the performance overlay are off by default.
 
-To troubleshoot, enable Diagnostic Logs, restart the app, reproduce the issue, and export `native.log` from the app's Documents folder.
+To troubleshoot, enable Diagnostic Logs, restart the app, reproduce the issue, and export `native.log` from the app's Documents folder. Lines starting with `NATIVE_MEMORY` record memory use at scene changes, every 10 seconds, and at each new high; if the game closes without a crash report, the last of these shows how close it was to the limit.
 
 If a build fails, check the logs in the output directory. If a patch target does not match, check the game and Unity versions first.
 
@@ -230,6 +230,9 @@ Before using a mouse, turn off **Settings → Accessibility → Touch → Assist
 ### Unreleased
 
 - Fixed black screens instead of cutscenes (such as Bellway travel). Since game release 1.1.33339 the cutscenes are separate video files instead of resource bundles; they are now included in the app, which makes the IPA about 225 MB larger. The resource pack is unchanged.
+- The Performance Overlay now shows only frame rate and memory use (used / limit), replacing the Metal HUD's frame time, GPU time and graph.
+- Unused assets are unloaded when iOS warns about low memory, in addition to the game's own cleanup on scene changes.
+- Diagnostic Logs record memory use at scene changes, every 10 seconds, and at each new high.
 
 ### 0.9.0
 

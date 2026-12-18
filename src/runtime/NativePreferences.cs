@@ -10,6 +10,7 @@ public static class NativePreferences
     public static bool StartupDetails { get; private set; }
     public static bool ShowNotice { get; private set; }
     public static bool RecheckResources { get; private set; }
+    public static bool PerformanceOverlay { get; private set; }
     public static bool Diagnostics { get { return ResourceLogs || CompatibilityLogs || StartupDetails; } }
     static bool initialized;
 #if UNITY_IOS && !UNITY_EDITOR
@@ -32,6 +33,7 @@ public static class NativePreferences
         StartupDetails = (flags & 4) != 0;
         ShowNotice = (flags & 8) != 0;
         RecheckResources = (flags & 16) != 0;
+        PerformanceOverlay = (flags & 32) != 0;
     }
     public static void ConsumeRecheck()
     {
