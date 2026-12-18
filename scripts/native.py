@@ -25,6 +25,10 @@ def inspect_ipa(ipa, manifest):
                 raise ValueError('IPA missing ' + name)
         if any(n.startswith(prefix + 'Data/Raw/aa/StandaloneOSX/') for n in names):
             raise ValueError('Large resource bundles must stay in Documents')
+        raw = prefix + 'Data/Raw/'
+        videos = [n for n in names if n.startswith(raw) and n.endswith('.mp4') and '/' not in n[len(raw):]]
+        if len(videos) != manifest.get('videos', 0):
+            raise ValueError(f'IPA has {len(videos)} cutscene videos, prepared {manifest.get("videos", 0)}')
         contract = validate_contract(json.loads(archive.read(prefix + 'Data/Raw/native-resource-index.json')))
         if contract != manifest['resource_contract']:
             raise ValueError('IPA resource contract differs')

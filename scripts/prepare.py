@@ -193,6 +193,11 @@ def prepare(args):
     shutil.copytree(resources / 'program/Raw', data / 'Raw')
     write_json(data / 'Raw/native-resource-index.json', contract)
     shutil.copytree(REPO / 'src/touch', data / 'Raw/native-touch')
+    # Since 1.1 cutscenes are H.264 files that the original player streams from
+    # streamingAssetsPath (Data/Raw on iOS); earlier releases kept them in bundles.
+    videos = sorted((game / 'StreamingAssets').glob('*.mp4'))
+    for video in videos:
+        shutil.copyfile(video, data / 'Raw' / video.name)
     for source in (REPO / 'src/runtime').iterdir():
         if source.suffix in ('.mm', '.h'):
             shutil.copyfile(source, project / 'Libraries' / source.name)
@@ -217,7 +222,7 @@ def prepare(args):
     configure(project, game, args.diagnostics, args.metal_hud)
     manifest = dict(schema=1, unity=UNITY_VERSION, bundle_id=args.bundle_id, app_name=args.app_name,
                     version=args.version, build=args.build_number, diagnostics=args.diagnostics,
-                    metal_hud=args.metal_hud, resource_contract=contract, launch_ui=True,
+                    metal_hud=args.metal_hud, resource_contract=contract, launch_ui=True, videos=len(videos),
                     prepared=True, native_built=False)
     write_json(output / 'build.json', manifest)
     print(f'Prepared complete native build: {output}\nNext, on macOS: python3 build.py native --work "{output}"')

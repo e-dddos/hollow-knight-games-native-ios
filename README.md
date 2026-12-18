@@ -227,6 +227,10 @@ Before using a mouse, turn off **Settings → Accessibility → Touch → Assist
 
 ## Release Notes
 
+### Unreleased
+
+- Fixed black screens instead of cutscenes (such as Bellway travel). Since game release 1.1.33339 the cutscenes are separate video files instead of resource bundles; they are now included in the app, which makes the IPA about 225 MB larger. The resource pack is unchanged.
+
 ### 0.9.0
 
 - Added on-screen touch controls, ported from hollow-games-ios-builder, with Menu/Play modes and a layout editor.
