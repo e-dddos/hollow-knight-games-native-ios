@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Build a personal native iOS program from locally supplied game files."""
 import argparse
+import os
 from pathlib import Path
 import sys
+
+from scripts.common import APP_VERSION, BUILD_NUMBER
 
 
 def main():
@@ -23,19 +26,24 @@ def main():
     prepare.add_argument('--output', type=Path, required=True)
     prepare.add_argument('--bundle-id', required=True)
     prepare.add_argument('--app-name', default='Hollow Knight: Silksong', help='Build metadata label; home screen uses localized original titles')
-    prepare.add_argument('--version', default='1.0.0')
-    prepare.add_argument('--build-number', default='42')
+    prepare.add_argument('--version', default=APP_VERSION)
+    prepare.add_argument('--build-number', default=BUILD_NUMBER)
     prepare.add_argument('--diagnostics', action='store_true', help='Default diagnostic settings on; users can change them in iPadOS Settings')
     prepare.add_argument('--metal-hud', action='store_true', help='Default native HUD on; users can change it in iPadOS Settings')
     native = commands.add_parser('native', help='Compile and package the prepared project on macOS')
     native.add_argument('--work', type=Path, required=True)
-    native.add_argument('--jobs', type=int, choices=range(1, 33), default=6)
+    native.add_argument('--jobs', type=int, choices=range(1, 33), default=min(32, os.cpu_count() or 6))
     archive = commands.add_parser('resource-zip', help='Package already converted resources for Files import')
     archive.add_argument('--resources', type=Path, required=True)
     archive.add_argument('--output', type=Path, required=True)
+    everything = commands.add_parser('all', help='Interactive: find the game and tools, then run every step')
+    everything.add_argument('--yes', action='store_true', help='Accept every default and remembered answer without asking')
     args = parser.parse_args()
     try:
-        if args.command == 'resources':
+        if args.command == 'all':
+            from scripts.wizard import build_all
+            build_all(args)
+        elif args.command == 'resources':
             from scripts.resources import prepare_resources
             prepare_resources(args)
         elif args.command == 'prepare':
@@ -50,6 +58,9 @@ def main():
     except (OSError, ValueError, RuntimeError, AssertionError) as ex:
         print(f'Build stopped: {ex}', file=sys.stderr)
         return 1
+    except (KeyboardInterrupt, EOFError):
+        print('\nBuild cancelled.', file=sys.stderr)
+        return 130
     return 0
 
 

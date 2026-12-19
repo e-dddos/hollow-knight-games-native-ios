@@ -10,6 +10,7 @@
 /.github/ISSUE_TEMPLATE/*
 !/.github/ISSUE_TEMPLATE/bug_report.md
 !/build.py
+!/build_silksong.sh
 !/requirements.txt
 !/scripts/
 !/scripts/*.py

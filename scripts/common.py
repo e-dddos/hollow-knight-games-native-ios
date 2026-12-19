@@ -1,10 +1,15 @@
-"""Small shared helpers; all generated files stay outside the source tree."""
+"""Small shared helpers; generated files stay outside the source, except in build/."""
 from pathlib import Path, PurePosixPath
 import json
 import subprocess
 
 REPO = Path(__file__).resolve().parents[1]
+# Ignored by git; the default home of the automatic build (build_silksong.sh).
+BUILD_FOLDER = REPO / 'build'
 UNITY_VERSION = '6000.0.61f1'
+GAME_VERSION = '1.1.33404'
+APP_VERSION = '1.0.0'
+BUILD_NUMBER = '42'
 PACK_ID = 'silksong-ios-resources-v1'
 PACK_FOLDER = 'SilksongResources-v1'
 RESOURCE_REVISION = 2
@@ -32,7 +37,9 @@ def relative_bundle(name):
 def output_directory(path, *inputs):
     path = path.expanduser().resolve()
     # A generated tree must never cover or sit inside source code/game/tools.
-    for source in (REPO, *inputs):
+    # The ignored build/ folder is the one place inside the repository it may go.
+    inside_build = path.is_relative_to(BUILD_FOLDER.resolve()) and path != BUILD_FOLDER.resolve()
+    for source in (inputs if inside_build else (REPO, *inputs)):
         source = source.expanduser().resolve()
         if path.is_relative_to(source) or source.is_relative_to(path):
             raise ValueError(f'Output overlaps an input/source directory: {path}')

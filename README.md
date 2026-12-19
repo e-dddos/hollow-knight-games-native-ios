@@ -58,6 +58,26 @@ Complete the following steps on a **Mac with Apple Silicon or Intel**. Building 
 
 Use the Steam macOS release **1.1.33404** and Unity **6000.0.61f1**. Other game versions need a matching Unity version and may need changes to the build scripts.
 
+### Automatic Build
+
+Install Xcode (open it once) and Python 3.10 or newer, then run this in the repository directory:
+
+```sh
+./build_silksong.sh
+```
+
+The script sets up the Python environment and the Ruby gem, then:
+
+- Finds the Steam game, or asks you to drag `Hollow Knight Silksong.app` into the Terminal window. It reads the game's version and the Unity version it was made with, and stops if the scripts don't support that Unity version.
+- Finds Unity 6000.0.61f1 with iOS Build Support, or offers to install it through Unity Hub. You can also drag `Unity.app` into the window.
+- Asks for the bundle ID and the number of parallel jobs (the native compile defaults to the number of CPU cores).
+- Copies the game to `build/game-<version>` so Steam updates can't affect the build, downloads the Input System package, converts resources into `build/resources-<version>`, prepares `build/native-<version>`, and compiles the IPA.
+- Puts the IPA and, if you want, the resource ZIP into `build/output`, and tells you whether the resource pack changed since your last build.
+
+Answers are saved in `build/config.json`, so later runs only need Return. `./build_silksong.sh --yes` accepts them all without asking. Running the script again resumes an interrupted resource conversion. If the repository files or settings haven't changed since the last `prepare`, it reuses the project and its compile cache. Otherwise it prepares a fresh project and keeps the last one as `native-<version>.previous`.
+
+The sections below describe the same steps done by hand.
+
 ### Get the Game Files
 
 Install the game through Steam on your Mac. The app is usually saved to:
