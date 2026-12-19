@@ -8,20 +8,18 @@ Rendering uses the native Metal backend, with no instruction emulation or additi
 
 This project does not include any official game assets. You need to build from your own purchased copy of the macOS game.
 
-## Getting Started
+## Notice
 
-You need a **Mac with Apple Silicon or Intel**. Follow the [build guide](#build-your-own-ipa) to convert game resources, generate the project, compile the IPA, and sign and install it on your iPad.
+**This project is completely free. Please support the developers and buy the original game.**
 
-Play with the on-screen [touch controls](#touch-controls), an external keyboard, or a controller.
+Do not sell or pay for IPA packages, paid groups, testing access, or similar offers. If you have paid for any of these, request a refund immediately.
 
-```text
-python3 build.py resources     Convert resources
-python3 build.py prepare       Generate the iOS project
-python3 build.py native        Build an unsigned IPA
-python3 build.py resource-zip   Package resources as a ZIP
+## Quick start
+You need a **Mac with Apple Silicon or Intel** and a Steam HK: Silksong copy. Install Xcode (open it once) and Python 3.10 or newer, then run this in the repository directory:
+
+```sh
+./build_silksong.sh
 ```
-
-Run any command with `--help` to see its options.
 
 ## Features
 
@@ -32,13 +30,21 @@ Run any command with `--help` to see its options.
 
 [Saves and App Updates](#saves-and-app-updates) · [Support and Testing](#support-and-testing)
 
-## Notice
+## Build Description
 
-**This project is completely free. Please support the developers and buy the original game.**
 
-Do not sell or pay for IPA packages, paid groups, testing access, or similar offers. If you have paid for any of these, request a refund immediately.
+```text
+python3 build.py resources     Convert resources
+python3 build.py prepare       Generate the iOS project
+python3 build.py native        Build an unsigned IPA
+python3 build.py resource-zip   Package resources as a ZIP
+```
 
-## Dependencies and Sources
+Run any command with `--help` to see its options.
+
+## 
+
+### Dependencies and Sources
 
 | Item | Where to get it |
 | --- | --- |
@@ -52,13 +58,11 @@ Do not sell or pay for IPA packages, paid groups, testing access, or similar off
 
 The repository's code is licensed under [MIT](LICENSE).
 
-## Build Your Own IPA
+### Build Your Own IPA
 
-Complete the following steps on a **Mac with Apple Silicon or Intel**. Building on Intel takes longer.
+Complete the following steps on a **Mac (Apple Silicon or Intel)**. 
 
-Use the Steam macOS release **1.1.33404** and Unity **6000.0.61f1**. Other game versions need a matching Unity version and may need changes to the build scripts.
-
-### Automatic Build
+###  Automatic build script
 
 Install Xcode (open it once) and Python 3.10 or newer, then run this in the repository directory:
 
@@ -69,7 +73,7 @@ Install Xcode (open it once) and Python 3.10 or newer, then run this in the repo
 The script sets up the Python environment and the Ruby gem, then:
 
 - Finds the Steam game, or asks you to drag `Hollow Knight Silksong.app` into the Terminal window. It reads the game's version and the Unity version it was made with, and stops if the scripts don't support that Unity version.
-- Finds Unity 6000.0.61f1 with iOS Build Support, or offers to install it through Unity Hub. You can also drag `Unity.app` into the window.
+- Finds Unity 6000.0.61f1 with iOS Build Support, or offers to install it with the [Unity CLI](https://docs.unity3d.com/hub/unity-cli) You can also install Unity through Unity Hub yourself and drag `Unity.app` into the window.
 - Asks for the bundle ID and the number of parallel jobs (the native compile defaults to the number of CPU cores).
 - Copies the game to `build/game-<version>` so Steam updates can't affect the build, downloads the Input System package, converts resources into `build/resources-<version>`, prepares `build/native-<version>`, and compiles the IPA.
 - Puts the IPA and, if you want, the resource ZIP into `build/output`, and tells you whether the resource pack changed since your last build.
@@ -78,7 +82,7 @@ Answers are saved in `build/config.json`, so later runs only need Return. `./bui
 
 The sections below describe the same steps done by hand.
 
-### Get the Game Files
+## Manual Build
 
 Install the game through Steam on your Mac. The app is usually saved to:
 
@@ -156,18 +160,7 @@ native/output/SilksongNative-1.0.0-unsigned.ipa
 native/logs/
 ```
 
-Running `native` again reuses the build cache in that directory. The cache only works in the directory where it was created, so do not copy it into a new output directory.
-
-### Sign and Install
-
-The generated IPA is unsigned. Install it with a sideloading tool such as [AltStore](https://altstore.io/). Using [Sideloadly](https://sideloadly.io/) as an example:
-
-1. Install Sideloadly.
-2. Connect your iPad over USB, unlock it, and select “Trust This Computer.” Select the device in Sideloadly and drag in the IPA.
-3. Sign with your own Apple ID, click Start, and follow the installation prompts.
-4. If prompted, trust the developer under Settings → General → VPN & Device Management, and enable Developer Mode under Privacy & Security → Developer Mode.
-
-Free account signatures usually last 7 days. You can sign the app again or set up automatic renewal. Use the same Apple ID and bundle identifier when installing an update to keep your resources and saves. See the [Sideloadly FAQ](https://sideloadly.io/faq).
+Running `native` again reuses the build cache in that directory. The cache only works in the directory where it was created, so do not copy it into a new output directory. Install to your device using sideloading tools of your choice.
 
 ### Import Resources
 
@@ -237,14 +230,16 @@ Current release: **1.0.0 / build 42 test version**.
 | Game files | Steam macOS release 1.1.33404 |
 | Build environment | Apple Silicon or Intel Mac, Unity 6000.0.61f1, Python 3.12, Xcode |
 | System requirements | Minimum build target: iOS / iPadOS 15.0 |
-| Tested devices | iPad Pro 11-inch (2021, M1); iPad Pro 12.9-inch (3rd generation, A12X) |
-| iPadOS 16 testing | iPad with M2 and 8 GB RAM; reported working with an IPA rebuilt from [PR #1](https://github.com/Souls-R/silksong-ipados/pull/1) |
+| Tested devices | iPad Pro 12.9-inch (3rd generation, A12X) |
 | Controls | On-screen touch controls, external keyboard, or controller, with mouse button binding |
-| Startup UI and app name | Simplified Chinese, Traditional Chinese, and English, following the system language |
 
 Before using a mouse, turn off **Settings → Accessibility → Touch → AssistiveTouch** on your iPad to prevent left clicks from being converted into screen taps.
 
 ## Release Notes
+
+### Unreleased
+
+- `build_silksong.sh` installs Unity and iOS Build Support with the standalone Unity CLI, because Unity Hub 4 no longer installs Editors from its command line. A failed install now asks for `Unity.app` instead of stopping.
 
 ### 1.0.0
 
