@@ -1,9 +1,12 @@
 from pathlib import Path
 import struct
+import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
-from scripts.common import BUILD_FOLDER, REPO, output_directory, write_json
+from scripts.common import BUILD_FOLDER, REPO, UNITY_VERSION, output_directory, write_json
+from scripts import wizard
 from scripts.wizard import (FINGERPRINT, check_bundle_id, dropped_path, macho_archs, native_plan,
                             remove_tree, source_digest)
 
@@ -79,6 +82,32 @@ class WizardTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_bundle_id(bad)
 
+
+    def test_unity_install_goes_through_the_cli_and_falls_back_to_dragging(self):
+        prompt = mock.Mock()
+        prompt.confirm.return_value = True
+        prompt.text.side_effect = RuntimeError('asked to drag Unity.app')
+        info = dict(changeset='abc123')
+        cli = Path('/opt/unity')
+        failed = subprocess.CalledProcessError(1, 'unity')
+        with mock.patch.object(wizard, 'find_unity', return_value=None), \
+                mock.patch.object(wizard, 'unity_cli', return_value=cli), \
+                mock.patch.object(wizard.subprocess, 'run', side_effect=failed) as run, \
+                mock.patch('builtins.print'):
+            with self.assertRaisesRegex(RuntimeError, 'drag'):
+                wizard.choose_unity(prompt, {}, info)
+        command = run.call_args.args[0]
+        self.assertEqual(command[:3], [str(cli), 'install', UNITY_VERSION])
+        self.assertIn('--changeset', command)
+        self.assertIn('abc123', command)
+        self.assertNotIn('--headless', command)
+        prompt.confirm.reset_mock()
+        with mock.patch.object(wizard, 'find_unity', return_value=None), \
+                mock.patch.object(wizard, 'unity_cli', return_value=None), \
+                mock.patch('builtins.print'):
+            with self.assertRaisesRegex(RuntimeError, 'drag'):
+                wizard.choose_unity(prompt, {}, info)
+        prompt.confirm.assert_not_called()
 
 if __name__ == '__main__':
     unittest.main()

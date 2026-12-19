@@ -17,7 +17,9 @@ from .common import (APP_VERSION, BUILD_FOLDER, BUILD_NUMBER, GAME_VERSION, PACK
 STEAM_APP = (Path.home() / 'Library/Application Support/Steam/steamapps/common'
              / 'Hollow Knight Silksong/Hollow Knight Silksong.app')
 UNITY_EDITORS = Path('/Applications/Unity/Hub/Editor')
-UNITY_HUB = Path('/Applications/Unity Hub.app/Contents/MacOS/Unity Hub')
+# The standalone Unity CLI; Unity Hub 4 no longer installs Editors from its headless command line.
+UNITY_CLI = Path.home() / '.unity/bin/unity'
+UNITY_CLI_SETUP = 'curl -fsSL https://unity.com/install.sh | bash'
 INPUT_SYSTEM = '1.14.2'
 INPUT_SYSTEM_URL = ('https://download.packages.unity.com/com.unity.inputsystem/-/'
                     f'com.unity.inputsystem-{INPUT_SYSTEM}.tgz')
@@ -228,23 +230,42 @@ def find_unity(config):
     return next((p for p in places if unity_version(p) == UNITY_VERSION), None)
 
 
-def unity_hub(*arguments):
-    subprocess.run([str(UNITY_HUB), '--', '--headless', *arguments], check=True)
+def unity_cli():
+    found = shutil.which('unity')
+    return Path(found) if found else UNITY_CLI if os.access(UNITY_CLI, os.X_OK) else None
+
+
+def run_unity_cli(cli, *arguments):
+    """Run the Unity CLI in this terminal so it can ask about licenses itself; report failure."""
+    try:
+        subprocess.run([str(cli), *arguments], check=True)
+    except (OSError, subprocess.CalledProcessError) as ex:
+        print(f'  The Unity CLI could not finish: {ex}')
+        return False
+    return True
+
+
+def missing_cli_note():
+    print('  The Unity CLI is not installed, so this script cannot install Unity. Install it with:\n'
+          f'    {UNITY_CLI_SETUP}\n'
+          '  (see https://docs.unity3d.com/hub/unity-cli), then run this script again,\n'
+          '  or install Unity through Unity Hub yourself.')
 
 
 def choose_unity(prompt, config, info):
     from .prepare import ios_support
     machine = platform.machine()
+    cli = unity_cli()
     contents = find_unity(config)
     if contents is None:
         print(f'Unity {UNITY_VERSION} is not installed in {UNITY_EDITORS}.')
-        if UNITY_HUB.is_file() and prompt.confirm(f'Install Unity {UNITY_VERSION} ({machine}) with iOS Build '
-                                                  'Support through Unity Hub now? It needs about 10 GB'):
-            unity_hub('install', '--version', UNITY_VERSION, '--changeset', info['changeset'],
-                      '--module', 'ios', '--architecture', machine)
-            contents = find_unity(config)
-        elif not UNITY_HUB.is_file():
-            print('  Unity Hub is not installed. Install it from unity.com to let this script install Unity.')
+        if cli is None:
+            missing_cli_note()
+        elif prompt.confirm(f'Install Unity {UNITY_VERSION} ({machine}) with iOS Build Support through the '
+                            'Unity CLI now? It needs about 10 GB'):
+            if run_unity_cli(cli, 'install', UNITY_VERSION, '--changeset', info['changeset'],
+                             '--module', 'ios', '--architecture', machine, '--yes'):
+                contents = find_unity(config)
         if contents is None:
             contents = prompt.text(f'Drag Unity.app for Unity {UNITY_VERSION} into this window', check=check_unity)
     archs = macho_archs(contents / 'MacOS/Unity')
@@ -254,10 +275,14 @@ def choose_unity(prompt, config, info):
     try:
         ios_support(contents)
     except ValueError:
-        if not (UNITY_HUB.is_file() and prompt.confirm('iOS Build Support is missing. Install it through '
-                                                       'Unity Hub now?')):
+        if cli is None:
+            missing_cli_note()
             raise
-        unity_hub('install-modules', '--version', UNITY_VERSION, '--module', 'ios')
+        if not prompt.confirm('iOS Build Support is missing. Install it through the Unity CLI now?'):
+            raise
+        if not run_unity_cli(cli, 'install-modules', '--editor-version', UNITY_VERSION, '--module', 'ios',
+                             '--architecture', machine, '--yes'):
+            raise ValueError('Installing iOS Build Support failed. Add it in Unity Hub, then run again.')
         ios_support(contents)
     print(f'Unity: {contents.parent}')
     return contents
