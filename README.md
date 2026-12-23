@@ -241,6 +241,7 @@ Before using a mouse, turn off **Settings → Accessibility → Touch → Assist
 
 - `build_silksong.sh` installs Unity and iOS Build Support with the standalone Unity CLI, because Unity Hub 4 no longer installs Editors from its command line. A failed install now asks for `Unity.app` instead of stopping.
 - Diagnostic Logs, Show Startup Details and Check Resources on Next Launch can now be switched in the touch controls' Options panel too, for installs such as LiveContainer where iPadOS Settings can't show the app.
+- A DualShock 4 connected by USB cable is now recognized as a PlayStation controller, as over Bluetooth: PlayStation button icons, and the touchpad opens the inventory. iPadOS names it "Wireless Controller" over USB, so Unity treated it as a generic gamepad (Xbox icons, inventory on Share).
 
 ### 1.0.0
 

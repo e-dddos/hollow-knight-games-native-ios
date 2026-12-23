@@ -117,3 +117,61 @@ extern "C" int NativeController_ReadTouchpad(int deviceId, const char* product)
     dispatch_sync(dispatch_get_main_queue(), ^{ result = ReadTouchpad(name ?: @""); });
     return result;
 }
+
+// Diagnostics only: how iPadOS presents each controller. A DualShock 4 on
+// USB arrives as a generic gamepad named "Wireless Controller"; this shows
+// whether its touchpad click is still among the physical inputs.
+static NSString* DescribeControllers()
+{
+    NSMutableArray<NSString*>* lines = [NSMutableArray array];
+    for (GCController* controller in GCController.controllers) {
+        GCPhysicalInputProfile* physical = controller.physicalInputProfile;
+        NSArray* buttons = [physical.buttons.allKeys sortedArrayUsingSelector:@selector(compare:)] ?: @[];
+        NSArray* dpads = [physical.dpads.allKeys sortedArrayUsingSelector:@selector(compare:)] ?: @[];
+        [lines addObject:[NSString stringWithFormat:
+            @"vendor=%@; category=%@; extended=%@; physical=%@; attached=%d; buttons=[%@]; dpads=[%@]",
+            controller.vendorName ?: @"", controller.productCategory ?: @"",
+            controller.extendedGamepad ? NSStringFromClass(controller.extendedGamepad.class) : @"none",
+            physical ? NSStringFromClass(physical.class) : @"none", controller.isAttachedToDevice ? 1 : 0,
+            [buttons componentsJoinedByString:@", "], [dpads componentsJoinedByString:@", "]]];
+    }
+    return lines.count ? [lines componentsJoinedByString:@" | "] : @"no GCController";
+}
+
+extern "C" char* NativeController_Describe()
+{
+    __block NSString* text = nil;
+    if (NSThread.isMainThread) text = DescribeControllers();
+    else dispatch_sync(dispatch_get_main_queue(), ^{ text = DescribeControllers(); });
+    // The marshaller frees the returned copy.
+    return strdup(text.UTF8String ?: "");
+}
+
+// The Unity iOS layout for the controller(s) with this name, from Apple's
+// product category; "" when it is not a PlayStation pad or is ambiguous.
+static NSString* LayoutFor(NSString* product)
+{
+    NSString* layout = nil;
+    for (GCController* controller in GCController.controllers) {
+        NSString* vendor = controller.vendorName;
+        if (!vendor.length || [vendor caseInsensitiveCompare:product] != NSOrderedSame) continue;
+        // The values of GCProductCategoryDualShock4 and GCProductCategoryDualSense.
+        NSString* category = controller.productCategory;
+        NSString* found = [category isEqualToString:@"DualShock 4"] ? @"DualShock4GampadiOS"
+                        : [category isEqualToString:@"DualSense"] ? @"DualSenseGampadiOS" : @"";
+        // Every controller with this name must agree; Unity's description
+        // cannot tell two same-named controllers apart.
+        if (layout && ![layout isEqualToString:found]) return @"";
+        layout = found;
+    }
+    return layout ?: @"";
+}
+
+extern "C" char* NativeController_LayoutFor(const char* product)
+{
+    NSString* name = product ? [NSString stringWithUTF8String:product] : @"";
+    __block NSString* layout = @"";
+    if (NSThread.isMainThread) layout = LayoutFor(name ?: @"");
+    else dispatch_sync(dispatch_get_main_queue(), ^{ layout = LayoutFor(name ?: @""); });
+    return strdup(layout.UTF8String ?: "");
+}

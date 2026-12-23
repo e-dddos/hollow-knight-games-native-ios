@@ -23,6 +23,7 @@ public static class NativeInputCompatibility
         InputSystem.RegisterLayout(typeof(DualShock4GampadiOS), "DualShock4GampadiOS", matches: Matcher().WithProduct("DUALSHOCK 4 Wireless Controller"));
         InputSystem.RegisterLayout(typeof(DualSenseGampadiOS), "DualSenseGampadiOS", matches: Matcher().WithProduct("DualSense Wireless Controller"));
         InputSystem.settings.updateMode = InputSettings.UpdateMode.ProcessEventsInDynamicUpdate;
+        NativeControllerLayout.Install();
         NativeControllerInput.Install();
         NativeControllerHaptics.Install();
         InputSystem.onDeviceChange += DeviceChanged;
@@ -43,6 +44,8 @@ public static class NativeInputCompatibility
     static void Describe(UnityEngine.InputSystem.InputDevice device, string state)
     {
         if (NativePreferences.CompatibilityLogs) Debug.Log("NATIVE_INPUT: " + state + "; layout=" + device.layout + "; product=" + device.description.product + "; interface=" + device.description.interfaceName + "; nativeStyle=" + NativeControllerIdentity.DetectStyle(device));
+        if (NativePreferences.CompatibilityLogs && state != "Removed" && NativeControllerIdentity.IsIOSController(device))
+            Debug.Log("NATIVE_INPUT: GameController " + NativeControllerLayout.DescribeControllers());
     }
     static void SetupKeyboard()
     {
