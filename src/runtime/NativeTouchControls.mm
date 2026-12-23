@@ -10,6 +10,15 @@ extern "C" void UnitySendMessage(const char* obj, const char* method, const char
 
 static NativeTouchKeys TouchKeys;
 
+// Silksong builds ship the resource contract; Hollow Knight builds keep every
+// asset inside the app and have no resource pack to recheck.
+static BOOL HasResourcePack()
+{
+    NSString* path = [[[NSBundle mainBundle] bundlePath]
+        stringByAppendingPathComponent:@"Data/Raw/native-resource-index.json"];
+    return [NSFileManager.defaultManager fileExistsAtPath:path];
+}
+
 // The Options button and the top-row utilities use a rounded outline.
 static BOOL UtilityTag(NSInteger tag)
 {
@@ -291,6 +300,13 @@ static UIImage* TouchIcon(NSString* name)
             UnitySendMessage("NativeCompatibilityBoundary", "SetPerformanceOverlay", on ? "1" : "0");
             break;
         }
+        default:
+            // Launch switches: the same keys as the system Settings app (which
+            // LiveContainer cannot show). They are read once, at the next launch.
+            if ([control isKindOfClass:UISwitch.class] && control.accessibilityIdentifier.length)
+                [NSUserDefaults.standardUserDefaults setBool:((UISwitch*)control).on
+                                                      forKey:control.accessibilityIdentifier];
+            break;
     }
     [self saveSettings];
 }
@@ -338,7 +354,8 @@ static UIImage* TouchIcon(NSString* name)
         [stack.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor constant:16],
         [stack.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor constant:-16],
         [stack.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor constant:-40]]];
-    [self addLabel:@"Silksong • Touch Controls" stack:stack];
+    NSString* game = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleDisplayName"] ?: @"Game";
+    [self addLabel:[game stringByAppendingString:@" • Touch Controls"] stack:stack];
     NSArray* labels = @[@"Input", @"Button layout", @"Controls", @"Hide Options button", @"Performance overlay (FPS and memory)"];
     NSArray* segments = @[@[@"Touch + controller", @"Controller only"], @[@"Right hand", @"Left hand", @"Compact"], @[@"Menu", @"Play"]];
     NSArray* selected = @[@(self.inputMode), @(self.layoutMode), @(self.gameplay ? 1 : 0)];
@@ -358,6 +375,19 @@ static UIImage* TouchIcon(NSString* name)
         control.tag = 100 + i;
         [control addTarget:self action:@selector(changed:) forControlEvents:UIControlEventValueChanged];
         [stack addArrangedSubview:control];
+    }
+    [self addLabel:@"Diagnostics (take effect the next time the game starts)" stack:stack];
+    NSMutableArray* launch = [@[@[@"Diagnostic logs (native.log in the Files app)", @"NativeDiagnosticLogs"],
+                                @[@"Show startup details on screen", @"NativeStartupDetails"]] mutableCopy];
+    if (HasResourcePack()) [launch addObject:@[@"Check resources on next launch", @"NativeRecheckResources"]];
+    for (NSArray* item in launch) {
+        [self addLabel:item[0] stack:stack];
+        UISwitch* toggle = [UISwitch new];
+        toggle.on = [NSUserDefaults.standardUserDefaults boolForKey:item[1]];
+        toggle.accessibilityIdentifier = item[1];
+        toggle.tag = 200;
+        [toggle addTarget:self action:@selector(changed:) forControlEvents:UIControlEventValueChanged];
+        [stack addArrangedSubview:toggle];
     }
     UIButton* edit = [UIButton buttonWithType:UIButtonTypeSystem];
     [edit setTitle:@"Customize button positions, size & opacity" forState:UIControlStateNormal];

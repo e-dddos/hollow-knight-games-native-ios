@@ -185,9 +185,9 @@ Documents/
 
 ### Performance and Diagnostics
 
-After installation, open Hollow Knight: Silksong in iPadOS Settings (under Apps on iPadOS 18 and later) to adjust these options. Close the app from the app switcher and reopen it for changes to take effect:
+Adjust these options in the touch controls' Options panel in the game, or in iPadOS Settings: open Hollow Knight: Silksong there (under Apps on iPadOS 18 and later). The Options panel also works where iPadOS Settings can't show the app, such as in LiveContainer. Except for the Performance Overlay in the Options panel, changes take effect the next time the game starts: close the app from the app switcher and reopen it.
 
-- Show Notice: show the notice every time the game starts.
+- Show Notice: show the notice every time the game starts (iPadOS Settings, or the notice page itself).
 - Check Resources on Next Launch: use after importing new resources or when troubleshooting.
 - Diagnostic Logs: write resource loading and other logs to a file.
 - Performance Overlay: show the frame rate and memory use in the top-right corner. Memory is shown as used / limit; iOS closes the game when it reaches the limit. It can also be switched in the touch controls' Options panel, where it takes effect immediately.
@@ -240,6 +240,7 @@ Before using a mouse, turn off **Settings → Accessibility → Touch → Assist
 ### Unreleased
 
 - `build_silksong.sh` installs Unity and iOS Build Support with the standalone Unity CLI, because Unity Hub 4 no longer installs Editors from its command line. A failed install now asks for `Unity.app` instead of stopping.
+- Diagnostic Logs, Show Startup Details and Check Resources on Next Launch can now be switched in the touch controls' Options panel too, for installs such as LiveContainer where iPadOS Settings can't show the app.
 
 ### 1.0.0
 
