@@ -13,12 +13,23 @@ This project does not include any official game assets. You need to build from y
 **This project is completely free. Please support the developers and buy the original game.**
 
 Do not sell or pay for IPA packages, paid groups, testing access, or similar offers. If you have paid for any of these, request a refund immediately.
+## Prerequisites
+- Mac (M-Series or Intel)
+- Steam copy of Hollow Knight or Hollow Knight: Silksong (versions Silksong 1.1.33404 or Hollow Knight 1.5.12620 confirmed working)
+- Xcode
+- Python 3.10 or newer
+- Free disk space: about 25 GB for the build, plus the game copy (about 8 GB for Silksong, 6 GB for Hollow Knight), plus about 10 GB for Unity
 
 ## Quick start
-You need a **Mac with Apple Silicon or Intel** and a Steam HK: Silksong copy. Install Xcode (open it once) and Python 3.10 or newer, then run this in the repository directory:
+For Silksong, run in the repository directory:
 
 ```sh
 ./build_silksong.sh
+```
+
+For Hollow Knight, run: 
+```sh
+./build_hollow_knight.sh
 ```
 
 ## Features
