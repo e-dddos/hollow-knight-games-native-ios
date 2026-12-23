@@ -33,8 +33,8 @@ HOLLOW_KNIGHT = Game(
     addressables=False,
     runtime_skip=('NativeBootstrap.cs', 'NativeResourceStore.cs'),
     runtime_extra='hollow-knight', defines=('HOLLOW_KNIGHT',),
-    # The Silksong display, mouse UI and controller identity patches match
-    # Silksong methods; Hollow Knight equivalents are not written yet.
+    # The Silksong mouse UI patch does not match Hollow Knight and is not
+    # applied; the display and controller identity patches are.
     required_patches=False)
 
 GAMES = {game.key: game for game in (SILKSONG, HOLLOW_KNIGHT)}

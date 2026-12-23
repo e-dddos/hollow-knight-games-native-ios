@@ -61,9 +61,11 @@ if len(controllers) == 1:
         original_game_il_unchanged=True, runtime_verified=False)
 else:
     report['controller_platform'] = dict(skipped=f'{len(controllers)} matches')
+# Hollow Knight 1.5 shares Silksong's video menu, frame-rate, camera aspect
+# and controller-type code, so these patches are required for both games.
+report['original_display_menu'] = apply_original_display(args.cpp)
 if strict:
-    report['original_display_menu'] = apply_original_display(args.cpp)
     report['mouse_ui_boundary'] = apply_mouse_ui(args.cpp)
-    report['controller_identity_boundary'] = apply_controller_identity(args.cpp)
+report['controller_identity_boundary'] = apply_controller_identity(args.cpp)
 (args.cpp.parent/'native-compatibility-workarounds.json').write_text(json.dumps(report,indent=2))
 print(json.dumps(report,indent=2))
