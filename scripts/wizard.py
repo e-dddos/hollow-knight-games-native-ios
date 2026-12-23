@@ -444,7 +444,7 @@ def textures_complete(resources, game_data):
 def build_all(args):
     from .native import build_native
     from .prepare import prepare
-    from .resources import TEXTURE_INDEX, prepare_resources, zip_resources
+    from .resources import TEXTURE_INDEX, prepare_resources
 
     profile = by_key(getattr(args, 'game', None))
     prompt = Prompt(args.yes)
@@ -566,22 +566,8 @@ def build_all(args):
         write_json(CONFIG, config)
         return
 
-    heading('Resource ZIP')
-    archive = output / f'{PACK_FOLDER}-game{info["version"]}.zip'
-    record = archive.with_suffix('.json')
-    if archive.is_file() and record.is_file() and read_json(record) == pack_info:
-        print(f'Up to date: {archive}')
-    elif prompt.confirm('Create the resource ZIP for importing on the iPad (about 2.5 GB)?'):
-        for stale in (archive, archive.with_name(archive.name + '.partial'), record):
-            if stale.exists():
-                stale.unlink()
-        zip_resources(SimpleNamespace(resources=resources, output=archive))
-        write_json(record, pack_info)
-
     heading('Done')
     print(f'IPA: {ipa}')
-    if archive.is_file():
-        print(f'Resource ZIP: {archive}')
     print(f'Resource folder: {resources / PACK_FOLDER}')
     last = config.get('last_pack')
     if last == pack_info:

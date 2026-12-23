@@ -6,7 +6,6 @@ import json
 import re
 import shutil
 import struct
-import zipfile
 
 from .catalog import Catalog
 from .common import (PACK_FOLDER, PACK_ID, RESOURCE_REVISION, UNITY_VERSION, output_directory, read_json,
@@ -274,23 +273,3 @@ def prepare_resources(args):
     write_json(complete, index['pack'])
     print(json.dumps(index['pack'], indent=2), flush=True)
 
-
-def zip_resources(args):
-    root = args.resources.expanduser().resolve()
-    pack = root / PACK_FOLDER
-    index = validate_index(read_json(pack / 'resource-index.json'), pack / 'aa/StandaloneOSX')
-    if read_json(pack / 'pack.json') != index['pack']:
-        raise ValueError('Resource pack is not complete')
-    output = args.output.expanduser().resolve()
-    if output.exists() or output.with_suffix(output.suffix + '.partial').exists():
-        raise ValueError('Refusing to overwrite an existing resource ZIP')
-    output.parent.mkdir(parents=True, exist_ok=True)
-    temporary = output.with_suffix(output.suffix + '.partial')
-    with zipfile.ZipFile(temporary, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=1) as archive:
-        for record in index['bundles']:
-            relative = 'aa/StandaloneOSX/' + record['bundle']
-            archive.write(pack / relative, PACK_FOLDER + '/' + relative)
-        for name in ('resource-index.json', 'pack.json'):
-            archive.write(pack / name, PACK_FOLDER + '/' + name)
-    temporary.rename(output)
-    print(f'Resource ZIP: {output}')

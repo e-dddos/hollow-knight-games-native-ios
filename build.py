@@ -35,9 +35,6 @@ def main():
     native = commands.add_parser('native', help='Compile and package the prepared project on macOS')
     native.add_argument('--work', type=Path, required=True)
     native.add_argument('--jobs', type=int, choices=range(1, 33), default=min(32, os.cpu_count() or 6))
-    archive = commands.add_parser('resource-zip', help='Package already converted resources for Files import')
-    archive.add_argument('--resources', type=Path, required=True)
-    archive.add_argument('--output', type=Path, required=True)
     everything = commands.add_parser('all', help='Interactive: find the game and tools, then run every step')
     everything.add_argument('--yes', action='store_true', help='Accept every default and remembered answer without asking')
     everything.add_argument('--game', choices=sorted(GAMES), default='silksong',
@@ -53,12 +50,9 @@ def main():
         elif args.command == 'prepare':
             from scripts.prepare import prepare
             prepare(args)
-        elif args.command == 'native':
+        else:
             from scripts.native import build_native
             build_native(args)
-        else:
-            from scripts.resources import zip_resources
-            zip_resources(args)
     except (OSError, ValueError, RuntimeError, AssertionError) as ex:
         print(f'Build stopped: {ex}', file=sys.stderr)
         return 1

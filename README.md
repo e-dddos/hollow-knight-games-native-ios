@@ -1,24 +1,32 @@
-# Silksong iOS
+# Hollow Knight Games Native iOS Port
 
-An unofficial iOS build tool for *Hollow Knight: Silksong*.
+An unofficial iOS build tool for *Hollow Knight* and *Hollow Knight: Silksong*.
+
+This project does not include any official game assets. You need to build from your own purchased copy of the macOS game.
+
+## Features
+- Native iOS support, runs on older devices
+- On-screen touch controls with a layout editor.
+- iOS controller, external keyboard, and mouse support.
+- Original graphics and frame rate settings, with support for the iPad's aspect ratio.
+- Logging and performance overlay options in system Settings.
 
 Unity IL2CPP converts the IL code in the game's original managed assemblies into C++, which is then compiled into ARM64 machine code and runs with Unity's native iOS runtime.
 
 Rendering uses the native Metal backend, with no instruction emulation or additional graphics API translation and almost no additional performance overhead.
 
-This project does not include any official game assets. You need to build from your own purchased copy of the macOS game.
-
 ## Notice
-
 **This project is completely free. Please support the developers and buy the original game.**
 
 Do not sell or pay for IPA packages, paid groups, testing access, or similar offers. If you have paid for any of these, request a refund immediately.
+
 ## Prerequisites
 - Mac (M-Series or Intel)
 - Steam copy of Hollow Knight or Hollow Knight: Silksong (versions Silksong 1.1.33404 or Hollow Knight 1.5.12620 confirmed working)
 - Xcode
 - Python 3.10 or newer
 - Free disk space: about 25 GB for the build, plus the game copy (about 8 GB for Silksong, 6 GB for Hollow Knight), plus about 10 GB for Unity
+- A sideloading tool, e.g. Sidestore
 
 ## Quick start
 For Silksong, run in the repository directory:
@@ -32,13 +40,6 @@ For Hollow Knight, run:
 ./build_hollow_knight.sh
 ```
 
-## Features
-
-- On-screen touch controls with a layout editor.
-- iOS controller, external keyboard, and mouse support.
-- Original graphics and frame rate settings, with support for the iPad's aspect ratio.
-- Logging and performance overlay options in system Settings.
-
 [Saves and App Updates](#saves-and-app-updates) · [Support and Testing](#support-and-testing)
 
 ## Build Description
@@ -48,7 +49,6 @@ For Hollow Knight, run:
 python3 build.py resources     Convert resources
 python3 build.py prepare       Generate the iOS project
 python3 build.py native        Build an unsigned IPA
-python3 build.py resource-zip   Package resources as a ZIP
 ```
 
 Run any command with `--help` to see its options.
@@ -87,7 +87,7 @@ The script sets up the Python environment and the Ruby gem, then:
 - Finds Unity 6000.0.61f1 with iOS Build Support, or offers to install it with the [Unity CLI](https://docs.unity3d.com/hub/unity-cli) You can also install Unity through Unity Hub yourself and drag `Unity.app` into the window.
 - Asks for the bundle ID and the number of parallel jobs (the native compile defaults to the number of CPU cores).
 - Copies the game to `build/game-<version>` so Steam updates can't affect the build, downloads the Input System package, converts resources into `build/resources-<version>`, prepares `build/native-<version>`, and compiles the IPA.
-- Puts the IPA and, if you want, the resource ZIP into `build/output`, and tells you whether the resource pack changed since your last build.
+- Puts the IPA into `build/output`, and tells you whether the resource pack changed since your last build.
 
 Answers are saved in `build/config.json`, so later runs only need Return. `./build_silksong.sh --yes` accepts them all without asking. Running the script again resumes an interrupted resource conversion. If the repository files or settings haven't changed since the last `prepare`, it reuses the project and its compile cache. Otherwise it prepares a fresh project and keeps the last one as `native-<version>.previous`.
 
@@ -175,16 +175,11 @@ Running `native` again reuses the build cache in that directory. The cache only 
 
 ### Import Resources
 
-Resource conversion creates `$resourceOutput/SilksongResources-v1`, containing scenes, textures, music, sound effects, animations, fonts, UI, and other data. The folder is about 2.84 GB. Copy it directly, or package it as a slightly smaller ZIP:
-
-```sh
-python3 build.py resource-zip --resources "$resourceOutput" --output "$buildRoot/SilksongResources-v1.zip"
-```
+Resource conversion creates `$resourceOutput/SilksongResources-v1`, containing scenes, textures, music, sound effects, animations, fonts, UI, and other data. The folder is about 2.84 GB.
 
 1. Open the app once after installing the IPA.
-2. Connect your Mac and iPad over USB, then drag the resource ZIP into the Hollow Knight: Silksong app folder.
-3. Tap the ZIP in Files on your iPad to extract it. Place the `SilksongResources-v1` folder under On My iPad → Hollow Knight: Silksong. You can also copy the extracted folder directly.
-4. Make sure the folder is not nested inside another folder with the same name. The correct structure is shown below. After importing, close the app from the app switcher and reopen it.
+2. Connect your Mac and iPad over USB, then drag the `SilksongResources-v1` folder into the Hollow Knight: Silksong app folder (in Finder, select the iPad, then Files). It then appears under On My iPad → Hollow Knight: Silksong.
+3. Make sure the folder is not nested inside another folder with the same name. The correct structure is shown below. After importing, close the app from the app switcher and reopen it.
 
 ```text
 Documents/
@@ -231,7 +226,7 @@ The script works like `build_silksong.sh` and shares its Unity install, build fo
 
 Unlike Silksong, Hollow Knight has no resource pack: everything is inside the IPA (about 1.3 GB, about 5.5 GB once installed), so installing the IPA is enough.
 
-By hand, the steps are `build.py resources`, `prepare` and `native`, as for Silksong, with Hollow Knight's Data folder as `--game-data` and no `resource-zip` step. `build.py` recognizes the game from its files.
+By hand, the steps are `build.py resources`, `prepare` and `native`, as for Silksong, with Hollow Knight's Data folder as `--game-data`. `build.py` recognizes the game from its files.
 
 Notes:
 
@@ -269,6 +264,10 @@ Current release: **1.1.0 / build 43 test version**.
 Before using a mouse, turn off **Settings → Accessibility → Touch → AssistiveTouch** on your iPad to prevent left clicks from being converted into screen taps.
 
 ## Release Notes
+
+### Unreleased
+
+- Removed `build.py resource-zip` and the wizard's resource ZIP step. A zipped pack was barely smaller than the folder; copy the `SilksongResources-v1` folder to the iPad instead.
 
 ### 1.1.0
 
