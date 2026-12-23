@@ -143,7 +143,7 @@ If resource conversion is interrupted, run the same command to resume. Add `--re
 
 `prepare` requires an output directory that does not already exist. Choose a new `nativeOutput` path when regenerating the project.
 
-The default version is 1.0.0, build 42. Change these with `--version` and `--build-number`. Keep the same `--bundle-id` when updating an existing installation.
+The default version is 1.1.0, build 43. Change these with `--version` and `--build-number`. Keep the same `--bundle-id` when updating an existing installation.
 
 ### Build the IPA
 
@@ -156,7 +156,7 @@ python3 build.py native --work "$nativeOutput"
 The IPA and logs are under `$buildRoot`:
 
 ```text
-native/output/SilksongNative-1.0.0-unsigned.ipa
+native/output/SilksongNative-1.1.0-unsigned.ipa
 native/logs/
 ```
 
@@ -245,11 +245,11 @@ Changing the signing account or bundle identifier may prevent an update from rep
 
 ## Support and Testing
 
-Current release: **1.0.0 / build 42 test version**.
+Current release: **1.1.0 / build 43 test version**.
 
 | Item | Current scope |
 | --- | --- |
-| Game files | Steam macOS release 1.1.33404 |
+| Game files | Steam macOS release 1.1.33404; Hollow Knight 1.5.12620 (experimental) |
 | Build environment | Apple Silicon or Intel Mac, Unity 6000.0.61f1, Python 3.12, Xcode |
 | System requirements | Minimum build target: iOS / iPadOS 15.0 |
 | Tested devices | iPad Pro 12.9-inch (3rd generation, A12X) |
@@ -259,7 +259,7 @@ Before using a mouse, turn off **Settings → Accessibility → Touch → Assist
 
 ## Release Notes
 
-### Unreleased
+### 1.1.0
 
 - `build_silksong.sh` installs Unity and iOS Build Support with the standalone Unity CLI, because Unity Hub 4 no longer installs Editors from its command line. A failed install now asks for `Unity.app` instead of stopping.
 - Diagnostic Logs, Show Startup Details and Check Resources on Next Launch can now be switched in the touch controls' Options panel too, for installs such as LiveContainer where iPadOS Settings can't show the app.
