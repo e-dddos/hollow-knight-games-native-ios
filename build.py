@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 
 from scripts.common import APP_VERSION, BUILD_NUMBER
+from scripts.games import GAMES
 
 
 def main():
@@ -39,6 +40,8 @@ def main():
     archive.add_argument('--output', type=Path, required=True)
     everything = commands.add_parser('all', help='Interactive: find the game and tools, then run every step')
     everything.add_argument('--yes', action='store_true', help='Accept every default and remembered answer without asking')
+    everything.add_argument('--game', choices=sorted(GAMES), default='silksong',
+                            help='The game to build (build_hollow_knight.sh passes hollow-knight)')
     args = parser.parse_args()
     try:
         if args.command == 'all':

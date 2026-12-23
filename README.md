@@ -205,6 +205,28 @@ The on-screen controls appear once the game starts. Tap the Options button at th
 
 The buttons press the game's default keyboard keys, so keep the default keyboard bindings in the game's settings. The button artwork in `src/touch/` comes from [hollow-games-ios-builder](https://github.com/huzaifahshahid71-ops/hollow-games-ios-builder) and is not covered by the MIT license; see `src/touch/CONTROL-ARTWORK-NOTICE.md`.
 
+## Hollow Knight (experimental)
+
+The same tools also build the original *Hollow Knight* (game version 1.5.12620, which uses the same Unity 6000.0.61f1). Build it from your own Steam copy of the macOS game:
+
+```sh
+./build_hollow_knight.sh
+```
+
+The script works like `build_silksong.sh` and shares its Unity install, build folder and job settings; its own answers are saved separately in `build/config.json`. It finds the Steam game (`steamapps/common/Hollow Knight/hollow_knight.app`) or asks you to drag `hollow_knight.app` into the Terminal window, then:
+
+- Copies the game to `build/hollow-knight-game-<version>` and converts its textures to ASTC into `build/hollow-knight-resources-<version>`. The A12X and similar iPads can't display the game's desktop texture formats.
+- Prepares `build/hollow-knight-native-<version>` and puts the IPA into `build/output`.
+
+Unlike Silksong, Hollow Knight has no resource pack: everything is inside the IPA (about 1.3 GB, about 5.5 GB once installed), so installing the IPA is enough.
+
+By hand, the steps are `build.py resources`, `prepare` and `native`, as for Silksong, with Hollow Knight's Data folder as `--game-data` and no `resource-zip` step. `build.py` recognizes the game from its files.
+
+Notes:
+
+- The camera fills the whole 4:3 screen instead of showing black bars. Because the game was designed for wider screens, some rooms may show a little past their top or bottom edge.
+- A DualShock 4 uses the game's PlayStation layout: the touchpad click opens the inventory.
+
 ## Saves and App Updates
 
 ### Save Location
@@ -241,6 +263,7 @@ Before using a mouse, turn off **Settings → Accessibility → Touch → Assist
 
 - `build_silksong.sh` installs Unity and iOS Build Support with the standalone Unity CLI, because Unity Hub 4 no longer installs Editors from its command line. A failed install now asks for `Unity.app` instead of stopping.
 - Diagnostic Logs, Show Startup Details and Check Resources on Next Launch can now be switched in the touch controls' Options panel too, for installs such as LiveContainer where iPadOS Settings can't show the app.
+- `build_hollow_knight.sh` builds the original Hollow Knight (experimental, game 1.5.12620); see "Hollow Knight (experimental)".
 - A DualShock 4 connected by USB cable is now recognized as a PlayStation controller, as over Bluetooth: PlayStation button icons, and the touchpad opens the inventory. iPadOS names it "Wireless Controller" over USB, so Unity treated it as a generic gamepad (Xbox icons, inventory on Share).
 
 ### 1.0.0

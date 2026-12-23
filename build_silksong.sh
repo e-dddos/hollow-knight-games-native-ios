@@ -1,5 +1,6 @@
 #!/bin/bash
-# Build the iOS app from your Steam copy of Silksong. Sets up Python and Ruby
+# Build the iOS app from your Steam copy of Silksong (build_hollow_knight.sh
+# runs this for Hollow Knight). Sets up Python and Ruby
 # dependencies, then asks only for what it cannot find and runs every step.
 # Options: --yes accepts every default and remembered answer.
 set -eo pipefail

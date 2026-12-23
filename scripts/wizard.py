@@ -11,11 +11,11 @@ import shutil
 import subprocess
 import tarfile
 
-from .common import (APP_VERSION, BUILD_FOLDER, BUILD_NUMBER, GAME_VERSION, PACK_FOLDER, REPO,
+from .common import (APP_VERSION, BUILD_FOLDER, BUILD_NUMBER, PACK_FOLDER, REPO,
                      RESOURCE_REVISION, UNITY_VERSION, read_json, write_json)
+from .games import SILKSONG, by_key, detect
 
-STEAM_APP = (Path.home() / 'Library/Application Support/Steam/steamapps/common'
-             / 'Hollow Knight Silksong/Hollow Knight Silksong.app')
+STEAM_COMMON = Path.home() / 'Library/Application Support/Steam/steamapps/common'
 UNITY_EDITORS = Path('/Applications/Unity/Hub/Editor')
 # The standalone Unity CLI; Unity Hub 4 no longer installs Editors from its headless command line.
 UNITY_CLI = Path.home() / '.unity/bin/unity'
@@ -24,7 +24,6 @@ INPUT_SYSTEM = '1.14.2'
 INPUT_SYSTEM_URL = ('https://download.packages.unity.com/com.unity.inputsystem/-/'
                     f'com.unity.inputsystem-{INPUT_SYSTEM}.tgz')
 INPUT_SYSTEM_SHA256 = '875008478396009708fdcd333d8b3108097a575652e36e9f3ecde66e0af21f26'
-APP_NAME = 'Hollow Knight: Silksong'
 CONFIG = BUILD_FOLDER / 'config.json'
 FINGERPRINT = 'fingerprint.json'
 BUNDLE_ID = re.compile(r'[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+')
@@ -116,14 +115,21 @@ def macho_archs(binary):
 
 # --- Game -------------------------------------------------------------------
 
-def game_info(app):
+def game_info(app, profile=SILKSONG):
     plist = app / 'Contents/Info.plist'
     data = app / 'Contents/Resources/Data'
-    if not plist.is_file() or not (data / 'StreamingAssets/aa/catalog.bin').is_file():
+    if not plist.is_file() or not (data / 'app.info').is_file():
+        raise ValueError(f'Not a complete macOS game app: {app}')
+    try:
+        game = detect(data)
+    except ValueError:
+        game = None
+    if game is not profile:
+        raise ValueError(f'This is not {profile.app_names["en"]}: {app}')
+    needed = ['globalgamemanagers'] + (['StreamingAssets/aa/catalog.bin'] if profile.addressables else [])
+    if not all((data / name).is_file() for name in needed):
         raise ValueError(f'Not a complete macOS game app: {app}')
     info = plistlib.loads(plist.read_bytes())
-    if 'silksong' not in info.get('CFBundleIdentifier', '').lower():
-        raise ValueError(f'This is not Hollow Knight: Silksong: {app}')
     match = re.search(r'Unity Player version (\S+) \((\w+)\)', info.get('CFBundleGetInfoString', ''))
     if not match:
         raise ValueError(f'Cannot read the Unity version of {app}')
@@ -132,21 +138,31 @@ def game_info(app):
                 metadata=metadata.read_text() if metadata.is_file() else '')
 
 
-def check_game(text):
-    app = enclosing_app(dropped_path(text))
-    game_info(app)
-    return app
+def check_game(profile):
+    def check(text):
+        app = enclosing_app(dropped_path(text))
+        game_info(app, profile)
+        return app
+    return check
 
 
-def choose_game(prompt, config):
-    remembered = Path(config['game_app']) if config.get('game_app') else None
-    app = next((c for c in (remembered, STEAM_APP) if c and c.is_dir()), None)
+def game_settings(config, profile):
+    """Answers that belong to one game. Silksong keeps the top-level keys of
+    earlier configs; other games have their own section."""
+    return config if profile is SILKSONG else config.setdefault(profile.key, {})
+
+
+def choose_game(prompt, config, profile=SILKSONG):
+    settings = game_settings(config, profile)
+    remembered = Path(settings['game_app']) if settings.get('game_app') else None
+    steam = STEAM_COMMON / profile.steam_app
+    app = next((c for c in (remembered, steam) if c and c.is_dir()), None)
     while True:
         if app is None:
-            app = prompt.text('Drag "Hollow Knight Silksong.app" (in Steam: Manage > Browse local files) '
-                              'into this window, then press Return', check=check_game)
+            app = prompt.text(f'Drag "{steam.name}" (in Steam: Manage > Browse local files) '
+                              'into this window, then press Return', check=check_game(profile))
         try:
-            info = game_info(app)
+            info = game_info(app, profile)
         except ValueError as ex:
             if prompt.yes:
                 raise
@@ -157,35 +173,37 @@ def choose_game(prompt, config):
         if prompt.confirm('Use this game?'):
             break
         app = None
+    tested = profile.tested_version
     if info['unity'] != UNITY_VERSION:
         raise ValueError(f'This game release uses Unity {info["unity"]}, but the build scripts are made for '
-                         f'Unity {UNITY_VERSION} (game {GAME_VERSION}). Use game {GAME_VERSION}; see '
+                         f'Unity {UNITY_VERSION} (game {tested}). Use game {tested}; see '
                          '"Get the Game Files" in the README.')
-    if info['version'] != GAME_VERSION:
-        print(f'  Warning: this build was tested with game {GAME_VERSION}, not {info["version"]}. '
+    if info['version'] != tested:
+        print(f'  Warning: this build was tested with game {tested}, not {info["version"]}. '
               'The build stops if the game changed in a way the scripts do not handle.')
         if not prompt.confirm('Continue anyway?', default=False):
-            raise ValueError(f'Stopped: use game {GAME_VERSION}')
+            raise ValueError(f'Stopped: use game {tested}')
     return app, info
 
 
-def game_copy_path(app, info, root):
-    return root / f'game-{info["version"]}' / app.name if '/steamapps/' in str(app) else app
+def game_copy_path(app, info, root, profile=SILKSONG):
+    folder = f'{profile.folder_prefix}game-{info["version"]}'
+    return root / folder / app.name if '/steamapps/' in str(app) else app
 
 
-def game_copy(app, info, root):
+def game_copy(app, info, root, profile=SILKSONG):
     """Copy a Steam install so a Steam update cannot change files during a build."""
-    target = game_copy_path(app, info, root)
+    target = game_copy_path(app, info, root, profile)
     if target == app:
         return app
     if target.is_dir():
-        if game_info(target) != info:
+        if game_info(target, profile) != info:
             raise ValueError(f'{target.parent} holds different game files than Steam. '
                              'Move that folder away and run again.')
         print(f'Using the game copy in {target.parent}')
         return target
-    print(f'Copying the game to {target.parent} (about 8 GB) so Steam updates cannot affect the build...',
-          flush=True)
+    print(f'Copying the game to {target.parent} (about {profile.copy_gb} GB) so Steam updates cannot affect '
+          'the build...', flush=True)
     partial = target.with_name(target.name + '.partial')
     if partial.exists():
         remove_tree(partial, target.parent)
@@ -356,21 +374,28 @@ def native_plan(native, fingerprint):
     return 'keep' if manifest.is_file() and read_json(manifest).get('prepared') else 'discard'
 
 
-def bundle_id_default(config, root):
-    if config.get('bundle_id'):
-        return config['bundle_id']
-    for manifest in sorted(root.glob('native-*/build.json'), key=lambda p: p.stat().st_mtime, reverse=True):
+def bundle_id_default(config, root, profile=SILKSONG):
+    settings = game_settings(config, profile)
+    if settings.get('bundle_id'):
+        return settings['bundle_id']
+    manifests = root.glob(f'{profile.folder_prefix}native-*/build.json')
+    for manifest in sorted(manifests, key=lambda p: p.stat().st_mtime, reverse=True):
         try:
-            return read_json(manifest)['bundle_id']
+            build = read_json(manifest)
+            if by_key(build.get('game')) is profile:
+                return build['bundle_id']
         except (OSError, ValueError, KeyError):
             continue
     return None
 
 
-def check_bundle_id(text):
-    if not BUNDLE_ID.fullmatch(text):
-        raise ValueError('Use letters, digits and hyphens separated by dots, for example com.yourname.silksong')
-    return text
+def check_bundle_id(profile=SILKSONG):
+    def check(text):
+        if not BUNDLE_ID.fullmatch(text):
+            raise ValueError('Use letters, digits and hyphens separated by dots, '
+                             f'for example {profile.bundle_example}')
+        return text
+    return check
 
 
 def check_jobs(limit):
@@ -401,13 +426,33 @@ def pack_complete(resources, game_data):
             and read_json(pack).get('compatibility', '').startswith(current))
 
 
+def textures_complete(resources, game_data):
+    """Hollow Knight: converted textures that match these game files."""
+    from .resources import TEXTURE_INDEX, check_texture_index
+    marker = resources / '.resource-work.json'
+    if not (resources / TEXTURE_INDEX).is_file() or not marker.is_file():
+        return False
+    if read_json(marker).get('source') != str(game_data.resolve()):
+        return False
+    try:
+        check_texture_index(game_data, resources)
+    except (OSError, ValueError):
+        return False
+    return True
+
+
 def build_all(args):
     from .native import build_native
     from .prepare import prepare
-    from .resources import prepare_resources, zip_resources
+    from .resources import TEXTURE_INDEX, prepare_resources, zip_resources
 
+    profile = by_key(getattr(args, 'game', None))
     prompt = Prompt(args.yes)
     config = read_json(CONFIG) if CONFIG.is_file() else {}
+    settings = game_settings(config, profile)
+    app_name = profile.app_names['en']
+    prefix = profile.folder_prefix
+    print(f'Building {app_name} for iOS')
 
     heading('Build folder')
     if 'build_root' not in config:
@@ -419,8 +464,8 @@ def build_all(args):
     print(f'Build folder: {root}  (change it in {CONFIG})')
 
     heading('Game')
-    app, info = choose_game(prompt, config)
-    config['game_app'] = str(app)
+    app, info = choose_game(prompt, config, profile)
+    settings['game_app'] = str(app)
 
     heading('Tools')
     unity = choose_unity(prompt, config, info)
@@ -429,28 +474,31 @@ def build_all(args):
     print('Xcode: iOS SDK found')
 
     heading('Settings')
-    print('Keep the bundle ID of your installed app so an update keeps its saves and resources.')
-    config['bundle_id'] = prompt.text('Bundle ID', default=bundle_id_default(config, root), check=check_bundle_id)
+    print('Keep the bundle ID of your installed app so an update keeps its saves'
+          + (' and resources.' if profile.addressables else '.'))
+    settings['bundle_id'] = prompt.text('Bundle ID', default=bundle_id_default(config, root, profile),
+                                        check=check_bundle_id(profile))
     cpus = min(32, os.cpu_count() or 6)
     config['native_jobs'] = prompt.text('Parallel jobs for the native compile', default=str(config.get('native_jobs', cpus)),
                                         check=check_jobs(32))
-    resources = root / f'resources-{info["version"]}'
-    target = game_copy_path(app, info, root)
+    resources = root / f'{prefix}resources-{info["version"]}'
+    target = game_copy_path(app, info, root, profile)
     copy_needed = target != app and not target.is_dir()
-    convert = not pack_complete(resources, target / 'Contents/Resources/Data')
+    complete = pack_complete if profile.addressables else textures_complete
+    convert = not complete(resources, target / 'Contents/Resources/Data')
     if convert:
         config['resource_jobs'] = prompt.text('Parallel jobs for resource conversion (each uses a lot of memory)',
                                               default=str(config.get('resource_jobs', 2)), check=check_jobs(8))
     write_json(CONFIG, config)
 
     free = shutil.disk_usage(root).free / 1e9
-    if free < FREE_SPACE_GB + (8 if copy_needed else 0):
+    if free < FREE_SPACE_GB + (profile.copy_gb if copy_needed else 0):
         print(f'  Warning: only {free:.0f} GB free in {root}.')
         if not prompt.confirm('Continue anyway?', default=False):
             raise ValueError('Stopped: not enough free disk space')
 
     heading('Game files')
-    game_data = game_copy(app, info, root) / 'Contents/Resources/Data'
+    game_data = game_copy(app, info, root, profile) / 'Contents/Resources/Data'
     package = input_system(root)
 
     heading('Resources')
@@ -458,20 +506,23 @@ def build_all(args):
         marker = resources / '.resource-work.json'
         if marker.is_file() and read_json(marker).get('source') != str(game_data.resolve()):
             raise ValueError(f'{resources} was converted from other game files. Move it away and run again.')
-        print('Converting resources. The first conversion takes hours; if interrupted, run the script again '
-              'to resume.', flush=True)
+        print(('Converting resources' if profile.addressables else 'Converting textures to ASTC')
+              + '. The first conversion can take a long time; if interrupted, run the script again to resume.',
+              flush=True)
         prepare_resources(SimpleNamespace(game_data=game_data, output=resources,
                                           jobs=config['resource_jobs'], refresh=False))
     else:
         print(f'Already converted: {resources}')
-    pack_info = read_json(resources / PACK_FOLDER / 'pack.json')
+    # What the app was built against: Silksong's pack, or Hollow Knight's texture index.
+    pack_info = read_json(resources / PACK_FOLDER / 'pack.json' if profile.addressables
+                          else resources / TEXTURE_INDEX)
 
     heading('iOS project')
     fingerprint = dict(schema=1, sources=source_digest(), game=str(game_data),
                        game_info=info, unity=str(unity), input_system=str(package), pack=pack_info,
-                       bundle_id=config['bundle_id'], app_name=APP_NAME, version=APP_VERSION,
+                       bundle_id=settings['bundle_id'], app_name=app_name, version=APP_VERSION,
                        build=BUILD_NUMBER, diagnostics=False, metal_hud=False)
-    native = root / f'native-{info["version"]}'
+    native = root / f'{prefix}native-{info["version"]}'
     previous = native.with_name(native.name + '.previous')
     plan = native_plan(native, fingerprint)
     if plan == 'reuse':
@@ -486,26 +537,34 @@ def build_all(args):
         remove_tree(native, root)
     if plan != 'reuse':
         prepare(SimpleNamespace(game_data=game_data, unity_data=unity, input_system=package,
-                                resources=resources, output=native, bundle_id=config['bundle_id'],
-                                app_name=APP_NAME, version=APP_VERSION, build_number=BUILD_NUMBER,
+                                resources=resources, output=native, bundle_id=settings['bundle_id'],
+                                app_name=app_name, version=APP_VERSION, build_number=BUILD_NUMBER,
                                 diagnostics=False, metal_hud=False))
         write_json(native / FINGERPRINT, fingerprint)
 
     heading('Native build')
-    built = native / 'output' / f'SilksongNative-{APP_VERSION}-unsigned.ipa'
+    built = native / 'output' / f'{profile.product}-{APP_VERSION}-unsigned.ipa'
     if read_json(native / 'build.json').get('native_built') and built.is_file():
         print('Already built from these inputs.')
     else:
         build_native(SimpleNamespace(work=native, jobs=config['native_jobs']))
     output = root / 'output'
     output.mkdir(exist_ok=True)
-    ipa = output / f'SilksongNative-{APP_VERSION}-game{info["version"]}-unsigned.ipa'
+    ipa = output / f'{profile.product}-{APP_VERSION}-game{info["version"]}-unsigned.ipa'
     if ipa.exists():
         ipa.unlink()
     try:
         os.link(built, ipa)
     except OSError:
         shutil.copyfile(built, ipa)
+
+    if not profile.addressables:
+        heading('Done')
+        print(f'IPA: {ipa}')
+        print('Install the IPA. Everything the game needs is inside it; there is no resource pack to import.')
+        settings['last_textures'] = pack_info
+        write_json(CONFIG, config)
+        return
 
     heading('Resource ZIP')
     archive = output / f'{PACK_FOLDER}-game{info["version"]}.zip'

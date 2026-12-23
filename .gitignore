@@ -11,6 +11,7 @@
 !/.github/ISSUE_TEMPLATE/bug_report.md
 !/build.py
 !/build_silksong.sh
+!/build_hollow_knight.sh
 !/requirements.txt
 !/scripts/
 !/scripts/*.py

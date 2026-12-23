@@ -1,6 +1,8 @@
 """The games this pipeline builds, and what differs between them."""
 from dataclasses import dataclass, field
 
+from .common import GAME_VERSION
+
 
 @dataclass(frozen=True)
 class Game:
@@ -21,11 +23,21 @@ class Game:
     defines: tuple = ()
     # Compatibility patches of the generated C++ that must be found.
     required_patches: bool = True
+    # build.py all (scripts/wizard.py): the app under Steam's steamapps/common,
+    # the release the scripts were tested with, the size of a game copy in GB,
+    # the prefix of the game-/resources-/native- build folders, and the example
+    # shown for a bad bundle ID.
+    steam_app: str = ''
+    tested_version: str = ''
+    copy_gb: int = 8
+    folder_prefix: str = ''
+    bundle_example: str = 'com.yourname.silksong'
 
 
 SILKSONG = Game(
     key='silksong', title='Hollow Knight Silksong', product='SilksongNative',
-    app_names={'en': 'Hollow Knight: Silksong', 'zh-Hans': '空洞骑士：丝之歌', 'zh-Hant': '空洞騎士：絲之歌'})
+    app_names={'en': 'Hollow Knight: Silksong', 'zh-Hans': '空洞骑士：丝之歌', 'zh-Hant': '空洞騎士：絲之歌'},
+    steam_app='Hollow Knight Silksong/Hollow Knight Silksong.app', tested_version=GAME_VERSION)
 
 HOLLOW_KNIGHT = Game(
     key='hollow-knight', title='Hollow Knight', product='HollowKnightNative',
@@ -35,7 +47,9 @@ HOLLOW_KNIGHT = Game(
     runtime_extra='hollow-knight', defines=('HOLLOW_KNIGHT',),
     # The Silksong mouse UI patch does not match Hollow Knight and is not
     # applied; the display and controller identity patches are.
-    required_patches=False)
+    required_patches=False,
+    steam_app='Hollow Knight/hollow_knight.app', tested_version='1.5.12620', copy_gb=6,
+    folder_prefix='hollow-knight-', bundle_example='com.yourname.hollowknight')
 
 GAMES = {game.key: game for game in (SILKSONG, HOLLOW_KNIGHT)}
 
