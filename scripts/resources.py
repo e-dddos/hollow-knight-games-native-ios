@@ -82,10 +82,79 @@ def adapt_catalog(source, destination):
     assert len(adapted.closure(alias)) == 2
 
 
+def run_jobs(function, jobs, workers):
+    """Yield results in order; one worker runs in this process, without a pool."""
+    if workers == 1:
+        yield from map(function, jobs)
+        return
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        yield from pool.map(function, jobs, chunksize=1)
+
+
 def convert_job(job):
     from .texture_conversion import convert_bundle
     source, target, record, refresh = job
     return convert_bundle(Path(source), Path(target), Path(record), refresh)
+
+
+def convert_serialized_job(job):
+    from .texture_conversion import convert_serialized
+    source, target, record, refresh = job
+    return convert_serialized(Path(source), Path(target), Path(record), refresh)
+
+
+# Hollow Knight's built-in asset files that can hold textures. Scenes
+# (level*) reference them and hold none themselves.
+TEXTURE_FILE = re.compile(r'sharedassets\d+\.assets|resources\.assets|globalgamemanagers\.assets')
+TEXTURE_INDEX = 'texture-index.json'
+
+
+def texture_sources(game):
+    return sorted((p for p in game.iterdir() if p.is_file() and TEXTURE_FILE.fullmatch(p.name)),
+                  key=lambda p: p.name)
+
+
+def texture_policy():
+    from .texture_conversion import POLICY
+    return POLICY
+
+
+def check_texture_index(game, textures):
+    """Check converted Hollow Knight textures against this game; return the
+    names of the converted files, which replace the game's own."""
+    index = read_json(textures / TEXTURE_INDEX)
+    if index.get('schema') != 1 or index.get('policy') != texture_policy():
+        raise ValueError('Converted textures were made by another builder version; run resources again')
+    sources = {p.name: p.stat().st_size for p in texture_sources(game)}
+    if {name: record['source_bytes'] for name, record in index['files'].items()} != sources:
+        raise ValueError('Converted textures do not match this game; run resources again')
+    changed = sorted(name for name, record in index['files'].items() if record['changed'])
+    require_files(textures / 'Data', changed)
+    return changed
+
+
+def prepare_textures(args, game, output):
+    """Hollow Knight: convert the textures inside the game's own asset files."""
+    state = dict(schema=1, source=str(game), game='hollow-knight')
+    marker = output / '.resource-work.json'
+    if marker.exists() and read_json(marker) != state:
+        raise ValueError('Resource output belongs to another input; use a fresh directory')
+    write_json(marker, state)
+    complete = output / TEXTURE_INDEX
+    if complete.exists():
+        complete.unlink()
+    sources = texture_sources(game)
+    jobs = [(str(p), str(output / 'Data' / p.name), str(output / 'cache' / (p.name + '.json')),
+             args.refresh) for p in sources]
+    files = {}
+    for source, result in zip(sources, run_jobs(convert_serialized_job, jobs, args.jobs)):
+        files[source.name] = dict(source_bytes=source.stat().st_size, changed=result['changed'])
+        state = 'reuse' if result['reused'] else ('converted' if result['changed'] else 'unchanged')
+        print(f'{len(files)}/{len(sources)} {state}: {source.name}', flush=True)
+    index = dict(schema=1, game='hollow-knight', policy=texture_policy(), files=files)
+    write_json(complete, index)
+    print(f'Converted textures in {sum(r["changed"] for r in files.values())} of {len(files)} files: '
+          f'{output / "Data"}', flush=True)
 
 
 def compatibility_id(catalog_id):
@@ -151,7 +220,13 @@ def validate_index(index, bundle_root=None):
 
 
 def prepare_resources(args):
+    from .games import detect
     game = args.game_data.expanduser().resolve()
+    if not detect(game).addressables:
+        output = output_directory(args.output, game)
+        if output.exists() and not (output / '.resource-work.json').is_file():
+            raise ValueError('Existing output is not a builder resource directory')
+        return prepare_textures(args, game, output)
     require_files(game, ['Managed/Assembly-CSharp.dll', 'StreamingAssets/aa/catalog.bin',
                          'StreamingAssets/aa/settings.json'])
     output = output_directory(args.output, game)
@@ -176,10 +251,9 @@ def prepare_resources(args):
     jobs = [(str(bundle_source / n), str(bundle_output / n),
              str(output / 'cache' / (n + '.json')), args.refresh) for n in names]
     records = []
-    with ProcessPoolExecutor(max_workers=args.jobs) as pool:
-        for name, result in zip(names, pool.map(convert_job, jobs, chunksize=1)):
-            records.append(dict(bundle=name, bytes=result['bytes']))
-            print(f'{len(records)}/{len(names)} {"reuse" if result["reused"] else "converted"}: {name}', flush=True)
+    for name, result in zip(names, run_jobs(convert_job, jobs, args.jobs)):
+        records.append(dict(bundle=name, bytes=result['bytes']))
+        print(f'{len(records)}/{len(names)} {"reuse" if result["reused"] else "converted"}: {name}', flush=True)
     program = output / 'program/Raw'
     adapt_catalog(source / 'catalog.bin', program / 'aa')
     compatibility = compatibility_id((program / 'aa/catalog.hash').read_text().strip())

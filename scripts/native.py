@@ -7,38 +7,53 @@ import sys
 import zipfile
 
 from .common import REPO, UNITY_VERSION, output_directory, read_json, require_files, run, write_json
+from .games import by_key
+from .launch import switch_keys
+from .prepare import SCENE_FILE
 from .resources import validate_contract
 
 
 def inspect_ipa(ipa, manifest):
     with zipfile.ZipFile(ipa) as archive:
         names = archive.namelist()
-        prefix = 'Payload/SilksongNative.app/'
+        profile = by_key(manifest.get('game'))
+        prefix = f'Payload/{profile.product}.app/'
         info = plistlib.loads(archive.read(prefix + 'Info.plist'))
         if (info['CFBundleIdentifier'] != manifest['bundle_id']
                 or info['CFBundleShortVersionString'] != manifest['version']
                 or info['CFBundleVersion'] != manifest['build']):
             raise ValueError('IPA application identity differs from requested build')
-        for name in ['Unity-iPhone', 'Frameworks/UnityFramework.framework/UnityFramework',
-                     'Data/Managed/Metadata/global-metadata.dat', 'Data/Raw/native-resource-index.json']:
+        required = ['Unity-iPhone', 'Frameworks/UnityFramework.framework/UnityFramework',
+                    'Data/Managed/Metadata/global-metadata.dat']
+        if profile.addressables:
+            required.append('Data/Raw/native-resource-index.json')
+        for name in required:
             if prefix + name not in names:
                 raise ValueError('IPA missing ' + name)
         if any(n.startswith(prefix + 'Data/Raw/aa/StandaloneOSX/') for n in names):
             raise ValueError('Large resource bundles must stay in Documents')
+        if not profile.addressables:
+            data = prefix + 'Data/'
+            scenes = [n for n in names if n.startswith(data) and SCENE_FILE.fullmatch(n[len(data):])]
+            # The prepared count leaves out level0 and sharedassets0, which are startup files.
+            if len(scenes) != manifest.get('scenes', 0) + 2:
+                raise ValueError(f'IPA has {len(scenes)} scene files, prepared {manifest.get("scenes", 0) + 2}')
         raw = prefix + 'Data/Raw/'
         videos = [n for n in names if n.startswith(raw) and n.endswith('.mp4') and '/' not in n[len(raw):]]
         if len(videos) != manifest.get('videos', 0):
             raise ValueError(f'IPA has {len(videos)} cutscene videos, prepared {manifest.get("videos", 0)}')
-        contract = validate_contract(json.loads(archive.read(prefix + 'Data/Raw/native-resource-index.json')))
-        if contract != manifest['resource_contract']:
-            raise ValueError('IPA resource contract differs')
+        if profile.addressables:
+            contract = validate_contract(json.loads(archive.read(prefix + 'Data/Raw/native-resource-index.json')))
+            if contract != manifest['resource_contract']:
+                raise ValueError('IPA resource contract differs')
         if manifest.get('launch_ui'):
-            for name in ['Settings.bundle/Root.plist', 'Assets.car',
-                         'Data/Raw/native-launch/strings.json',
-                         'Data/Raw/native-launch/Warning_Fleur0008.png',
-                         'Data/Raw/native-launch/main_menu_cursor_small0010.png',
-                         'Data/Raw/native-launch/NotoSerifCJKsc-Regular.otf',
-                         'Data/Raw/native-launch/Perpetua.otf']:
+            launch = ['Settings.bundle/Root.plist', 'Assets.car', 'Data/Raw/native-launch/strings.json']
+            if profile.addressables:
+                launch += ['Data/Raw/native-launch/Warning_Fleur0008.png',
+                           'Data/Raw/native-launch/main_menu_cursor_small0010.png',
+                           'Data/Raw/native-launch/NotoSerifCJKsc-Regular.otf',
+                           'Data/Raw/native-launch/Perpetua.otf']
+            for name in launch:
                 if prefix + name not in names:
                     raise ValueError('IPA startup experience missing ' + name)
             for language in ['en', 'zh-Hans', 'zh-Hant']:
@@ -48,11 +63,11 @@ def inspect_ipa(ipa, manifest):
                         raise ValueError('IPA localization missing ' + relative)
             settings = plistlib.loads(archive.read(prefix + 'Settings.bundle/Root.plist'))
             keys = {item['Key'] for item in settings['PreferenceSpecifiers'] if 'Key' in item}
-            if keys != {'NativeShowNotice', 'NativeRecheckResources', 'NativeDiagnosticLogs',
-                        'NativeMetalHUD', 'NativeStartupDetails'}:
+            if keys != switch_keys(profile):
                 raise ValueError('Unexpected startup settings')
-    return dict(version=manifest['version'], build=manifest['build'], bytes=ipa.stat().st_size,
-                resource_storage='documents', embedded_large_bundles=0, device_verified=False)
+    return dict(game=profile.key, version=manifest['version'], build=manifest['build'], bytes=ipa.stat().st_size,
+                resource_storage='documents' if profile.addressables else 'app',
+                embedded_large_bundles=0, device_verified=False)
 
 
 def build_native(args):
@@ -62,9 +77,11 @@ def build_native(args):
     manifest = read_json(work / 'build.json')
     if manifest.get('schema') != 1 or manifest.get('unity') != UNITY_VERSION or not manifest.get('prepared'):
         raise ValueError('Not a completed native build directory')
-    if 'resource_contract' not in manifest:
-        raise ValueError('Prepared project uses the old resource format; rerun prepare')
-    validate_contract(manifest['resource_contract'])
+    profile = by_key(manifest.get('game'))
+    if profile.addressables:
+        if not manifest.get('resource_contract'):
+            raise ValueError('Prepared project uses the old resource format; rerun prepare')
+        validate_contract(manifest['resource_contract'])
     project, il2cpp, logs = work / 'project', work / 'IL2CPP', work / 'logs'
     run(['ruby', '-e', "gem 'xcodeproj', '=1.27.0'; require 'xcodeproj'"], logs / 'ruby-check.log')
     # Catch project/localization configuration errors before the long C++ build.
@@ -113,7 +130,7 @@ def build_native(args):
         logs / 'architecture.txt')
     if 'arm64' not in (logs / 'architecture.txt').read_text():
         raise ValueError('Expected an ARM64 native framework')
-    package = work / 'package/Payload/SilksongNative.app'
+    package = work / f'package/Payload/{profile.product}.app'
     if package.exists():
         if not package.resolve().is_relative_to(work) or package.is_symlink():
             raise ValueError('Unsafe package output directory')
@@ -122,7 +139,7 @@ def build_native(args):
     run(['ditto', app, package], logs / 'package-copy.log')
     destination = work / 'output'
     destination.mkdir(exist_ok=True)
-    ipa = destination / f'SilksongNative-{manifest["version"]}-unsigned.ipa'
+    ipa = destination / f'{profile.product}-{manifest["version"]}-unsigned.ipa'
     temporary = destination / 'program.partial.zip'
     if temporary.exists():
         temporary.unlink()

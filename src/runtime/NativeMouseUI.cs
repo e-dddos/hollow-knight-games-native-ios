@@ -16,7 +16,12 @@ public sealed class NativeMouseUI : BaseInput
     static bool TouchPointer { get { return Input.touchCount > 0 || Input.GetMouseButtonUp(0); } }
     public static void BeforeInputUpdate()
     {
+#if HOLLOW_KNIGHT
+        var game = GameManager.UnsafeInstance;
+        var handler = game ? game.inputHandler : null;
+#else
         var handler = InputHandler.UnsafeInstance;
+#endif
         bool listening = handler && handler.inputActions != null && handler.inputActions.IsListeningForBinding;
         bool held = Input.touchCount > 0;
         if (Mouse != null)

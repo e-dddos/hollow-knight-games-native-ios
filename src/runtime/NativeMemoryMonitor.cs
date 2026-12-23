@@ -32,8 +32,9 @@ public sealed class NativeMemoryMonitor : MonoBehaviour
         // Sampling and scene hooks exist only for logs; cleanup needs neither.
         enabled = NativePreferences.ResourceLogs;
         if (!enabled) return;
-        SceneManager.sceneLoaded += SceneLoaded;
-        SceneManager.sceneUnloaded += SceneUnloaded;
+        // Qualified: Hollow Knight has its own global SceneManager class.
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded += SceneLoaded;
+        UnityEngine.SceneManagement.SceneManager.sceneUnloaded += SceneUnloaded;
         Log("monitor started; " + Snapshot());
     }
 
@@ -48,8 +49,8 @@ public sealed class NativeMemoryMonitor : MonoBehaviour
     void OnDestroy()
     {
         Application.lowMemory -= LowMemory;
-        SceneManager.sceneLoaded -= SceneLoaded;
-        SceneManager.sceneUnloaded -= SceneUnloaded;
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded -= SceneLoaded;
+        UnityEngine.SceneManagement.SceneManager.sceneUnloaded -= SceneUnloaded;
     }
 
     void LowMemory()
@@ -95,7 +96,7 @@ public sealed class NativeMemoryMonitor : MonoBehaviour
         Read(out footprint, out available);
         int bundles = 0;
         foreach (var bundle in AssetBundle.GetAllLoadedAssetBundles()) bundles++;
-        return "scene=" + SceneManager.GetActiveScene().name + "; footprint=" + Megabytes(footprint) + " MB; available="
+        return "scene=" + UnityEngine.SceneManagement.SceneManager.GetActiveScene().name + "; footprint=" + Megabytes(footprint) + " MB; available="
             + Megabytes(available) + " MB; textures=" + Megabytes(Texture.currentTextureMemory) + " MB; bundles=" + bundles
             + "; managed=" + Megabytes((ulong)GC.GetTotalMemory(false)) + " MB";
     }

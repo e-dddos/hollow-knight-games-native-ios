@@ -10,16 +10,30 @@ public sealed class NativeAutoPause : MonoBehaviour
     GameManager pendingGame;
     string pendingScene;
 
+    // Silksong exposes GameState as a property; Hollow Knight as a field.
+    static GameState State(GameManager game)
+    {
+#if HOLLOW_KNIGHT
+        return game.gameState;
+#else
+        return game.GameState;
+#endif
+    }
+
     public static bool EnsurePaused(GameManager game)
     {
         if (!game) return false;
-        if (game.isPaused || game.GameState == GameState.PAUSED) return true;
-        if (game.GameState != GameState.PLAYING) return false;
+        if (game.isPaused || State(game) == GameState.PAUSED) return true;
+        if (State(game) != GameState.PLAYING) return false;
         // StartCoroutine advances the original iterator immediately. Its pause
         // state is committed before its first yield, making repeated requests
         // harmless without modifying the game's own transition or guards.
+#if HOLLOW_KNIGHT
+        game.StartCoroutine(game.PauseGameToggle());
+#else
         game.StartCoroutine(game.PauseGameToggle(playSound: false));
-        return game.isPaused || game.GameState == GameState.PAUSED;
+#endif
+        return game.isPaused || State(game) == GameState.PAUSED;
     }
 
     internal void OnApplicationPause(bool paused)
@@ -40,14 +54,14 @@ public sealed class NativeAutoPause : MonoBehaviour
     {
         var game = GameManager.UnsafeInstance;
         if (!game) return;
-        if (game.isPaused || game.GameState == GameState.PAUSED)
+        if (game.isPaused || State(game) == GameState.PAUSED)
         {
             pendingGame = null;
             if (NativePreferences.CompatibilityLogs)
                 Debug.Log("NATIVE_PAUSE: kept existing pause; source=" + source + "; scene=" + game.sceneName);
             return;
         }
-        if (game.GameState != GameState.PLAYING) return;
+        if (State(game) != GameState.PLAYING) return;
         if (pendingGame != game || pendingScene != game.sceneName)
         {
             pendingGame = game;
@@ -62,7 +76,7 @@ public sealed class NativeAutoPause : MonoBehaviour
     {
         var game = pendingGame;
         if (!game || game != GameManager.UnsafeInstance || game.sceneName != pendingScene ||
-            game.isPaused || game.GameState != GameState.PLAYING)
+            game.isPaused || State(game) != GameState.PLAYING)
         {
             pendingGame = null;
             return;

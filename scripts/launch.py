@@ -7,6 +7,20 @@ import json
 import plistlib
 from pathlib import Path
 from .common import REPO, require_files, write_json
+from .games import SILKSONG
+
+# Settings app switches: key, label, default (None: the build's diagnostics or
+# performance overlay choice). Only Silksong has the notice and the resource pack.
+SWITCHES = [('NativeShowNotice', 'settingNotice', True),
+            ('NativeRecheckResources', 'settingCheck', False),
+            ('NativeDiagnosticLogs', 'settingLogs', None),
+            ('NativeMetalHUD', 'settingHud', None),
+            ('NativeStartupDetails', 'settingDetails', None)]
+PACK_SWITCHES = {'NativeShowNotice', 'NativeRecheckResources'}
+
+
+def switch_keys(profile):
+    return {key for key, _, _ in SWITCHES if profile.addressables or key not in PACK_SWITCHES}
 
 
 def extract_assets(game, output):
@@ -37,6 +51,11 @@ def extract_assets(game, output):
                 asset.image.save(output / (asset.m_Name + '.png'))
         if found != names:
             raise ValueError('Missing original menu assets: ' + str(names - found))
+    return player_icon(game)
+
+
+def player_icon(game):
+    from PIL import Image
     icon = game.parent / 'PlayerIcon.icns'
     require_files(icon.parent, [icon.name])
     with Image.open(icon) as image:
@@ -72,12 +91,15 @@ def configure_launch_screen(project):
     info_path.write_bytes(plistlib.dumps(info))
 
 
-def configure(project, game, diagnostics=False, metal_hud=False):
+def configure(project, game, diagnostics=False, metal_hud=False, profile=SILKSONG):
     data = project / 'Data/Raw/native-launch'
     data.mkdir(parents=True)
     strings = json.loads((REPO / 'src/launch/strings.json').read_text(encoding='utf-8'))
+    for language, values in strings.items():
+        values['appName'] = profile.app_names[language]
     write_json(data / 'strings.json', strings)
-    icon = extract_assets(game, data)
+    # Hollow Knight has no startup notice, so it needs only the app icon.
+    icon = extract_assets(game, data) if profile.addressables else player_icon(game)
     catalog = project / 'NativeIcons.xcassets'
     icons = catalog / 'AppIcon.appiconset'
     icons.mkdir(parents=True)
@@ -95,13 +117,15 @@ def configure(project, game, diagnostics=False, metal_hud=False):
     configure_launch_screen(project)
     settings = project / 'Settings.bundle'
     settings.mkdir()
-    specifiers = [dict(Type='PSGroupSpecifier', Title='sectionLaunch', FooterText='settingNoticeHelp')]
-    switches = [('NativeShowNotice', 'settingNotice', True),
-                ('NativeRecheckResources', 'settingCheck', False),
-                ('NativeDiagnosticLogs', 'settingLogs', diagnostics),
-                ('NativeMetalHUD', 'settingHud', metal_hud),
-                ('NativeStartupDetails', 'settingDetails', diagnostics)]
-    for key, title, default in switches:
+    keys = switch_keys(profile)
+    specifiers = []
+    if 'NativeShowNotice' in keys:
+        specifiers.append(dict(Type='PSGroupSpecifier', Title='sectionLaunch', FooterText='settingNoticeHelp'))
+    chosen = {'NativeDiagnosticLogs': diagnostics, 'NativeMetalHUD': metal_hud, 'NativeStartupDetails': diagnostics}
+    for key, title, default in SWITCHES:
+        if key not in keys:
+            continue
+        default = chosen[key] if default is None else default
         if key == 'NativeRecheckResources':
             specifiers.append(dict(Type='PSGroupSpecifier', FooterText='settingCheckHelp'))
         if key == 'NativeDiagnosticLogs':

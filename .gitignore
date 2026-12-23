@@ -21,6 +21,8 @@
 !/src/runtime/*.cs
 !/src/runtime/*.mm
 !/src/runtime/*.h
+!/src/hollow-knight/
+!/src/hollow-knight/*.cs
 !/src/launch/
 !/src/launch/strings.json
 !/src/touch/

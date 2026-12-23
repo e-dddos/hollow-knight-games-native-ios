@@ -207,6 +207,123 @@ def compact_texture_streams(bundle, textures, original_streams):
     return compacted
 
 
+def stream_layout(raw, streams):
+    """Return True when the texture streams account for every non-padding byte."""
+    end = 0
+    for offset, size in sorted(streams):
+        if offset < end or offset - end > 128 or any(raw[end:offset]):
+            return False
+        end = offset + size
+    return end <= len(raw) and len(raw) - end <= 128 and not any(raw[end:])
+
+
+def convert_serialized(source, output, manifest, refresh=False):
+    """Convert the textures of one built-in serialized file (Hollow Knight's
+    sharedassets*.assets and resources.assets) and rewrite its .resS.
+
+    Textures that were streamed stay streamed, packed in their original order
+    into a new .resS of the same name; inline textures stay inline. The file
+    is written only when a texture changes and reports reused/changed."""
+    stat = source.stat()
+    identity = dict(path=str(source.resolve()), bytes=stat.st_size, mtime_ns=stat.st_mtime_ns)
+    if not refresh and manifest.is_file():
+        try:
+            previous = json.loads(manifest.read_text(encoding='utf-8'))
+            if previous['source'] == identity and previous['policy'] == POLICY:
+                if not previous['changed']:
+                    return dict(changed=False, reused=True)
+                current = output.stat()
+                if (previous['bytes'] == current.st_size
+                        and previous['output_mtime_ns'] == current.st_mtime_ns):
+                    return dict(changed=True, reused=True)
+        except (OSError, ValueError, KeyError):
+            pass
+    output.parent.mkdir(parents=True, exist_ok=True)
+    manifest.parent.mkdir(parents=True, exist_ok=True)
+    env = UnityPy.load(str(source))
+    af, = env.files.values()
+    textures, unchanged, identities, streams = {}, {}, {}, {}
+    for obj in af.objects.values():
+        if obj.type.name != 'Texture2D':
+            unchanged[obj.path_id] = obj.get_raw_data()
+            continue
+        tex = obj.read()
+        textures[obj.path_id] = tex
+        identities[obj.path_id] = texture_identity(tex)
+        if tex.m_StreamData is not None and tex.m_StreamData.size:
+            streams[obj.path_id] = (tex.m_StreamData.path, tex.m_StreamData.offset, tex.m_StreamData.size)
+    resource = source.with_name(source.name + '.resS')
+    paths = {path for path, _, _ in streams.values()}
+    if streams:
+        # Only this file's own .resS is supported, and only when it holds
+        # nothing but these textures, so that it can be rebuilt from them.
+        if paths != {resource.name}:
+            raise ValueError(f'{source.name}: unexpected texture streams {sorted(paths)}')
+        if not stream_layout(resource.read_bytes(), [(o, s) for _, o, s in streams.values()]):
+            raise ValueError(f'{resource.name} holds data other than textures')
+    changes = [row for tex in textures.values() if (row := convert_texture(tex)) is not None]
+    if not changes:
+        atomic_json(manifest, dict(source=identity, policy=POLICY, changed=False, textures=[]))
+        return dict(changed=False, reused=False)
+    if not streams and resource.is_file():
+        # A changed file is copied with its own .resS, which is only rebuilt from textures.
+        raise ValueError(f'{resource.name} is not used by textures')
+    # Read every payload before the streams move to their new offsets.
+    pixels = {key: texture_payload(tex) for key, tex in textures.items()}
+    formats = {key: tex.m_TextureFormat for key, tex in textures.items()}
+    stream = bytearray()
+    for path_id, (path, offset, _) in sorted(streams.items(), key=lambda item: item[1][1]):
+        tex = textures[path_id]
+        data = pixels[path_id]
+        stream.extend(b'\0' * (-len(stream) % 16))
+        tex.m_StreamData.path = path
+        tex.m_StreamData.offset = len(stream)
+        tex.m_StreamData.size = len(data)
+        tex.image_data = b''
+        stream.extend(data)
+        tex.save()
+    af.unity_version = POLICY['unity']
+    af._m_target_platform = POLICY['platform']
+    af.mark_changed()
+    temporary = output.with_name(output.name + '.partial')
+    temporary_stream = output.with_name(resource.name + '.partial')
+    temporary.write_bytes(af.save())
+    if streams:
+        temporary_stream.write_bytes(stream)
+    # Check the result from disk: other objects unchanged, textures sampled
+    # the same way, and every payload readable from the new stream.
+    check_dir = output.parent / '.check'
+    check_dir.mkdir(exist_ok=True)
+    check_file = check_dir / output.name
+    temporary.replace(check_file)
+    if streams:
+        temporary_stream.replace(check_dir / resource.name)
+    check = UnityPy.load(str(check_file))
+    checked, = check.files.values()
+    assert checked._m_target_platform == POLICY['platform'] and checked.unity_version == POLICY['unity']
+    objects = dict(checked.objects)
+    assert set(objects) == set(unchanged) | set(textures), 'Object identities changed'
+    for key, value in unchanged.items():
+        assert objects[key].get_raw_data() == value, 'Non-texture object changed'
+    for key in textures:
+        tex = objects[key].read()
+        assert texture_identity(tex) == identities[key], 'Texture sampling changed'
+        assert tex.m_TextureFormat == formats[key]
+        assert texture_payload(tex) == pixels[key], 'Texture serialization changed'
+        assert tex.m_TextureFormat not in (10, 12, 25, 28), 'Desktop format remains'
+    del check, checked, objects
+    if streams:
+        (check_dir / resource.name).replace(output.with_name(resource.name))
+    check_file.replace(output)
+    current = output.stat()
+    atomic_json(manifest, dict(source=identity, policy=POLICY, changed=True, bytes=current.st_size,
+                               output_mtime_ns=current.st_mtime_ns, stream_bytes=len(stream),
+                               textures=changes))
+    del env, af, textures, unchanged, pixels
+    gc.collect()
+    return dict(changed=True, reused=False)
+
+
 def convert_bundle(source, output, manifest, refresh=False):
     """Resume local conversion by file metadata; never hash the whole pack."""
     stat = source.stat()
